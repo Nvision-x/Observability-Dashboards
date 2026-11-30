@@ -147,10 +147,10 @@
           "uid": "${datasource}"
         },
         "query": {
-          "query": "label_values(sharepoint_label_sync_outcome_total{job=~\"$component\"}, access_id)",
+          "query": "label_values({__name__=~\"etch_label_sync_job_info|sharepoint_label_sync_outcome_total\"}, access_id)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "definition": "label_values(sharepoint_label_sync_outcome_total{job=~\"$component\"}, access_id)",
+        "definition": "label_values({__name__=~\"etch_label_sync_job_info|sharepoint_label_sync_outcome_total\"}, access_id)",
         "refresh": 2,
         "multi": true,
         "includeAll": true,
@@ -162,10 +162,2698 @@
         },
         "options": [],
         "sort": 1
+      },
+      {
+        "name": "label_job",
+        "label": "Label job",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(etch_label_sync_job_info{access_id=~\"$access_id\"}, job_id)",
+        "query": {
+          "query": "label_values(etch_label_sync_job_info{access_id=~\"$access_id\"}, job_id)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "includeAll": true,
+        "allValue": ".+",
+        "multi": true,
+        "refresh": 2,
+        "sort": 2,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "description": "Label jobs of the last 14 days, newest first. All = every one."
       }
     ]
   },
   "panels": [
+    {
+      "id": 400,
+      "type": "row",
+      "title": "ETCH LABEL SYNC: STATUS (start here)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": 401,
+      "type": "text",
+      "title": "How to read this",
+      "gridPos": {
+        "h": 16,
+        "w": 8,
+        "x": 0,
+        "y": 22
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Etch label sync, start here.** Everything in this first row comes from the per-file ledger: one record for every file a label job has finished with. It is refreshed about once a minute (see *Data age*). The *Label job* and *Data source* pickers at the top narrow this row; by default it shows every label job of the last 14 days.\n\n- **Labelled**: Microsoft confirmed the label is on the file (during the job, or later at the hourly re-check).\n- **Already had the right label**: nothing was written and nothing was billed.\n- **Waiting on Microsoft**: Microsoft accepted the label but had not finished. The hourly re-check settles these; most land within hours.\n- **Failed**: the label is not on the file. *Why files did not get their label* says why.\n- **Skipped**: the file type cannot carry a label, or Microsoft asked us to try later.\n- **Billed**: label writes sent, at $0.00185 each. Azure Cost Management is the billing truth.\n- **Files left** and **Hours left** (in *Label jobs*) are estimates from the job's remaining batches and its speed over the last 3 hours. A blank *Hours left* means the job finished no files in that time, usually because other SharePoint work is ahead of it in the shared queue (second row).\n\nFile, site and person names are never shown here. For the files behind a number, use the per-file report from Job Management."
+      }
+    },
+    {
+      "id": 402,
+      "type": "stat",
+      "title": "Running jobs",
+      "description": "Label jobs not yet finished.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max by (job_id) (etch_label_sync_job_info{status=~\"new|started|running|paused\", job_id=~\"$label_job\", access_id=~\"$access_id\"})) or vector(0)",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 403,
+      "type": "stat",
+      "title": "Labelled",
+      "description": "Files Microsoft confirmed carry the label, during the job or at a later re-check.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"applied|applied_late\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 404,
+      "type": "stat",
+      "title": "Failed",
+      "description": "Files whose label is not on them: failed, or accepted by Microsoft and never seen to land in 48 h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"failed|not_applied\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 407,
+      "type": "stat",
+      "title": "Waiting",
+      "description": "Waiting on Microsoft: accepted, not yet seen to land. The hourly re-check settles these.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 9,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"pending\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 406,
+      "type": "stat",
+      "title": "Already right",
+      "description": "Files that already had the right label: nothing written, nothing billed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"already_correct\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 408,
+      "type": "stat",
+      "title": "Skipped",
+      "description": "File type cannot carry a label, or Microsoft asked us to try later.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 15,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"skipped\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 405,
+      "type": "stat",
+      "title": "Billed (USD)",
+      "description": "Approximate. Label writes sent, at $0.00185 each. Azure Cost Management is the billing truth.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id) (etch_label_sync_job_billed_files{job_id=~\"$label_job\", access_id=~\"$access_id\"})) * 0.00185",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 409,
+      "type": "stat",
+      "title": "Data age",
+      "description": "How old these numbers are. Over 5 minutes: the status export is behind; over 15: it has stopped.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "time() - max(etch_label_sync_status_refresh_timestamp_seconds)",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "No status export yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 300
+              },
+              {
+                "color": "red",
+                "value": 900
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 410,
+      "type": "table",
+      "title": "Label jobs",
+      "description": "One row per label job in the selection, newest first. Files finished = every file the job has an answer for so far. Waiting = on Microsoft. Files left ~ and Hours left ~ are estimates (see How to read this); blank once a job has finished.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id, datasource, status) (etch_label_sync_job_info{job_id=~\"$label_job\", access_id=~\"$access_id\"})",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_created_timestamp_seconds{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * 1000",
+          "refId": "B",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\".+\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "C",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\"applied|applied_late\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "D",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\"already_correct\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "E",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\"failed|not_applied\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "F",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\"pending\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "G",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job_id) (max by (job_id, state) (etch_label_sync_job_files{state=~\"skipped\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "H",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_billed_files{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * 0.00185",
+          "refId": "I",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_files_remaining_estimate{job_id=~\"$label_job\", access_id=~\"$access_id\"})",
+          "refId": "K",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_files_remaining_estimate{job_id=~\"$label_job\", access_id=~\"$access_id\"}) / (max by (job_id) (avg_over_time(etch_label_sync_job_files_last_hour{job_id=~\"$label_job\", access_id=~\"$access_id\"}[3h])) > 0)",
+          "refId": "L",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_last_sent_timestamp_seconds{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * 1000",
+          "refId": "M",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "indexByName": {
+              "datasource": 0,
+              "status": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #F": 5,
+              "Value #G": 6,
+              "Value #K": 7,
+              "Value #L": 8,
+              "Value #I": 9,
+              "Value #E": 10,
+              "Value #H": 11,
+              "Value #M": 12,
+              "job_id": 13
+            },
+            "renameByName": {
+              "datasource": "Data source",
+              "status": "Status",
+              "Value #B": "Started",
+              "Value #C": "Files finished",
+              "Value #D": "Labelled",
+              "Value #E": "Already right",
+              "Value #F": "Failed",
+              "Value #G": "Waiting",
+              "Value #H": "Skipped",
+              "Value #I": "Billed, USD",
+              "Value #K": "Files left ~",
+              "Value #L": "Hours left ~",
+              "Value #M": "Last file finished",
+              "job_id": "Job"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "0",
+          "decimals": 0,
+          "unit": "locale"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last file finished"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Billed, USD"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Data source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Files finished"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Labelled"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Waiting"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Files left ~"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours left ~"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Billed, USD"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Already right"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Skipped"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last file finished"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours left ~"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "running": {
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "completed": {
+                        "color": "green",
+                        "index": 1
+                      },
+                      "completed_with_errors": {
+                        "color": "orange",
+                        "text": "completed with errors",
+                        "index": 2
+                      },
+                      "failed": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "cancelled": {
+                        "color": "text",
+                        "index": 4
+                      },
+                      "stale": {
+                        "color": "text",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Started",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 411,
+      "type": "bargauge",
+      "title": "Why files did not get their label",
+      "description": "Failed files (including ones Microsoft accepted and never applied) by reason, across the selected jobs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(sum by (reason) (max by (job_id, state, reason) (etch_label_sync_job_files_by_reason{state=~\"failed|not_applied\", job_id=~\"$label_job\", access_id=~\"$access_id\"})))",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{reason}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "No failed files",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "encrypted"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Encrypted file (Microsoft cannot read or set its label)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "invalid_host"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Address not in this tenant (\"Invalid hostname\")"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "site_blocked"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Site access blocked (NoAccess)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "site_locked"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Site locked (HTTP 423)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "file_locked"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "File locked or checked out"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not_found"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "File moved or deleted since the scan"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "timeout"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No answer from Microsoft in time (timeout)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "connection"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Connection to Microsoft dropped"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "throttled"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft kept throttling (HTTP 429)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal_error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft internal error"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "file_type"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "File type cannot carry a label"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label_problem"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label missing, turned off or not usable"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unmapped"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No label mapped for the record type"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pending"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Accepted by Microsoft, not seen to land"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "retry_later"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft asked us to try later"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "invalid_data"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft rejected the request as malformed"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unaddressable"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Indexed file has no usable address"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "no_reason"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No reason recorded (older jobs: mostly timed-out writes)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "other"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Other"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "top",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 412,
+      "type": "table",
+      "title": "Files without the label: reason, and how many drives it touches",
+      "description": "Every file that did not end with its label, by what happened and why. Drives: how many different drives (sites or OneDrives) those files sit on, added up over the selected jobs. Few drives with many files means the cause is a handful of sites (for example a departed user's OneDrive), not something spread across the tenant. No names are shown; the per-file report has them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (state, reason) (max by (job_id, state, reason) (etch_label_sync_job_files_by_reason{job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (state, reason) (max by (job_id, state, reason) (etch_label_sync_job_drives_by_reason{job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "B",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "reason": 0,
+              "state": 1,
+              "Value #A": 2,
+              "Value #B": 3
+            },
+            "renameByName": {
+              "reason": "Why",
+              "state": "What happened",
+              "Value #A": "Files",
+              "Value #B": "Drives"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "decimals": 0,
+          "noValue": "0",
+          "unit": "locale"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "encrypted": {
+                        "text": "Encrypted file (Microsoft cannot read or set its label)",
+                        "index": 0
+                      },
+                      "invalid_host": {
+                        "text": "Address not in this tenant (\"Invalid hostname\")",
+                        "index": 1
+                      },
+                      "site_blocked": {
+                        "text": "Site access blocked (NoAccess)",
+                        "index": 2
+                      },
+                      "site_locked": {
+                        "text": "Site locked (HTTP 423)",
+                        "index": 3
+                      },
+                      "file_locked": {
+                        "text": "File locked or checked out",
+                        "index": 4
+                      },
+                      "not_found": {
+                        "text": "File moved or deleted since the scan",
+                        "index": 5
+                      },
+                      "timeout": {
+                        "text": "No answer from Microsoft in time (timeout)",
+                        "index": 6
+                      },
+                      "connection": {
+                        "text": "Connection to Microsoft dropped",
+                        "index": 7
+                      },
+                      "throttled": {
+                        "text": "Microsoft kept throttling (HTTP 429)",
+                        "index": 8
+                      },
+                      "internal_error": {
+                        "text": "Microsoft internal error",
+                        "index": 9
+                      },
+                      "file_type": {
+                        "text": "File type cannot carry a label",
+                        "index": 10
+                      },
+                      "label_problem": {
+                        "text": "Label missing, turned off or not usable",
+                        "index": 11
+                      },
+                      "unmapped": {
+                        "text": "No label mapped for the record type",
+                        "index": 12
+                      },
+                      "pending": {
+                        "text": "Accepted by Microsoft, not seen to land",
+                        "index": 13
+                      },
+                      "retry_later": {
+                        "text": "Microsoft asked us to try later",
+                        "index": 14
+                      },
+                      "invalid_data": {
+                        "text": "Microsoft rejected the request as malformed",
+                        "index": 15
+                      },
+                      "unaddressable": {
+                        "text": "Indexed file has no usable address",
+                        "index": 16
+                      },
+                      "no_reason": {
+                        "text": "No reason recorded (older jobs: mostly timed-out writes)",
+                        "index": 17
+                      },
+                      "other": {
+                        "text": "Other",
+                        "index": 18
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What happened"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "failed": {
+                        "text": "Failed",
+                        "index": 0
+                      },
+                      "not_applied": {
+                        "text": "Never landed (48 h)",
+                        "index": 1
+                      },
+                      "pending": {
+                        "text": "Waiting on Microsoft",
+                        "index": 2
+                      },
+                      "skipped": {
+                        "text": "Skipped",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Files"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Files",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 413,
+      "type": "timeseries",
+      "title": "Files finished per hour, by job",
+      "description": "How many files each label job finished in the hour before each point. A flat zero while a job is still running usually means its batches are waiting behind other work in the shared queue (second row).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 22
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_files_last_hour{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * on (job_id) group_left (datasource) max by (job_id, datasource) (etch_label_sync_job_info{job_id=~\"$label_job\", access_id=~\"$access_id\"})",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{datasource}} {{job_id}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 414,
+      "type": "timeseries",
+      "title": "Files left, by job (estimate)",
+      "description": "Files each running job still has to process: its pending batches times the files per batch so far. Drops to nothing when the job finishes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job_id) (etch_label_sync_job_files_remaining_estimate{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * on (job_id) group_left (datasource) max by (job_id, datasource) (etch_label_sync_job_info{job_id=~\"$label_job\", access_id=~\"$access_id\"})",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{datasource}} {{job_id}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 415,
+      "type": "timeseries",
+      "title": "Hourly re-check of files waiting on Microsoft",
+      "description": "Each hour the re-check looks again at files Microsoft accepted but had not finished. Per hour: how many it found labelled, still waiting, or given up on after 48 h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 38
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (outcome) (increase(sharepoint_label_sync_recheck_total{job=~\"$component\"}[1h]))",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 60,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "noValue": "No re-checks in this range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "applied_late"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Landed late (re-check saw the label)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "still_pending"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Still waiting"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not_applied"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Never landed (48 h)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "check_failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Could not check"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 416,
+      "type": "stat",
+      "title": "Last re-check",
+      "description": "When the hourly re-check last looked at a waiting file of the selected jobs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 12,
+        "y": 38
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(etch_label_sync_job_last_checked_timestamp_seconds{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * 1000",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "decimals": 0,
+          "noValue": "Never",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 417,
+      "type": "stat",
+      "title": "Files still waiting on Microsoft",
+      "description": "Accepted by Microsoft, not yet seen to land, across the selected jobs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 18,
+        "y": 38
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (job_id, state) (etch_label_sync_job_files{state=~\"pending\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 420,
+      "type": "row",
+      "title": "ETCH: WHAT IS AHEAD OF THE LABEL WORK (the shared SharePoint queue)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      }
+    },
+    {
+      "id": 421,
+      "type": "text",
+      "title": "How to read this row",
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 46
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Why a label job can sit still.** Label jobs, the hourly re-check, the weekly scan and augment runs all share ONE first-in, first-out queue on the SharePoint connector. A label job's batches wait behind every message queued before them, whatever kind it is.\n\n- *Messages waiting* is that queue. It does not say which kind each message is.\n- *About hours until the queue is empty* divides it by how fast the connector finished messages over the last hour. It covers all work, not only labels. *Not moving* means messages wait and none finished in the last hour.\n- *Pods* is how many connector pods are running; more pods do not make Microsoft faster (third row)."
+      }
+    },
+    {
+      "id": 422,
+      "type": "timeseries",
+      "title": "Messages waiting in the SharePoint queue (all work types)",
+      "description": "Messages on the shared SharePoint queue (label batches, re-checks, weekly scan drives and augment batches). Waiting: not yet started. Being worked on: taken by a pod, not yet finished.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 8,
+        "y": 46
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"})",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "Waiting"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(nats_consumer_num_ack_pending{consumer_name=\"sharepoint-scanner-v1\"})",
+          "refId": "B",
+          "editorMode": "code",
+          "legendFormat": "Being worked on"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 423,
+      "type": "stat",
+      "title": "About hours until the queue is empty",
+      "description": "Messages waiting, divided by messages finished over the last hour. All work types, not only labels.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 18,
+        "y": 46
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_ack_floor_consumer_seq{consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0))",
+          "refId": "A",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "noValue": "Not moving: nothing finished in the last hour",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Empty now",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 424,
+      "type": "timeseries",
+      "title": "Messages finished per hour (all work types)",
+      "description": "How fast the connector works through the shared queue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "clamp_min(max(deriv(nats_consumer_ack_floor_consumer_seq{consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "Finished per hour"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 425,
+      "type": "timeseries",
+      "title": "SharePoint connector pods",
+      "description": "Pods running, and what the autoscaler wants and allows. More pods take more messages at once; they do not make Microsoft faster.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 55
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_deployment_status_replicas{deployment=\"applications-sharepoint-connector-be-go\"})",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "Running"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"keda-hpa-applications-sharepoint-connector-be-go\"})",
+          "refId": "B",
+          "editorMode": "code",
+          "legendFormat": "Wanted by the autoscaler"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"keda-hpa-applications-sharepoint-connector-be-go\"})",
+          "refId": "C",
+          "editorMode": "code",
+          "legendFormat": "Maximum"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 430,
+      "type": "row",
+      "title": "ETCH: MICROSOFT'S SIDE (speed and throttling of label writes)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      }
+    },
+    {
+      "id": 431,
+      "type": "text",
+      "title": "How to read this row",
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 0,
+        "y": 64
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Microsoft's side.** Applying a label takes Microsoft 20 to 60 seconds per file, and Microsoft slows us down when the tenant's budget runs low.\n\n- *Time to label one file*: from sending the label to seeing it applied, middle (p50) and slow (p90) files.\n- *Waiting because Microsoft's budget was low*: how long a file waited before or while being labelled because Microsoft said the tenant was near its limit.\n- *Status checks Microsoft throttled*: Microsoft answered \"too many requests\" (HTTP 429).\n- *Label writes with no answer*: timeouts, dropped connections, throttling and Microsoft errors per hour. Needs the connector update that records a reason class; until then it shows *Needs the connector update*."
+      }
+    },
+    {
+      "id": 432,
+      "type": "timeseries",
+      "title": "Time to label one file",
+      "description": "From sending the label to seeing it applied, for files labelled in each 15 minutes. Microsoft's own time is 20 to 60 seconds; the rest is our polling and budget waits.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 8,
+        "y": 64
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sharepoint_label_sync_operation_seconds_bucket{job=~\"$component\", outcome=\"applied\"}[15m])))",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "Middle file (p50)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.9, sum by (le) (rate(sharepoint_label_sync_operation_seconds_bucket{job=~\"$component\", outcome=\"applied\"}[15m])))",
+          "refId": "B",
+          "editorMode": "code",
+          "legendFormat": "Slow file (p90)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "noValue": "No labels written in this range"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 433,
+      "type": "timeseries",
+      "title": "Waiting because Microsoft's budget was low",
+      "description": "Average seconds a file waited because Microsoft said the tenant's budget was low or asked us to slow down: before the write, and while checking on it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 16,
+        "y": 64
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (call) (rate(sharepoint_label_sync_budget_wait_seconds_sum{job=~\"$component\"}[15m])) / sum by (call) (rate(sharepoint_label_sync_budget_wait_seconds_count{job=~\"$component\"}[15m]))",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{call}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "noValue": "No waits in this range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "write"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Before the label write"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "check"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "While checking on it"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 434,
+      "type": "timeseries",
+      "title": "Status checks Microsoft throttled, per hour",
+      "description": "Checks on label writes in progress. Throttled: Microsoft answered too many requests (HTTP 429). No answer: the check got no reply.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 74
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (result) (rate(sharepoint_label_sync_status_checks_total{job=~\"$component\", result=~\"throttled|no_answer\"}[15m])) * 3600",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "noValue": "None in this range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "throttled"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Throttled (429)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "no_answer"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No answer"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 435,
+      "type": "timeseries",
+      "title": "Label writes with no answer from Microsoft, per hour",
+      "description": "Files that failed because Microsoft did not answer in time, the connection dropped, Microsoft kept throttling, or reported an internal error.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 74
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (reason_class) (rate(sharepoint_label_sync_outcome_total{job=~\"$component\", access_id=~\"$access_id\", reason_class=~\"timeout|connection|throttled|internal_error\"}[15m])) * 3600",
+          "refId": "A",
+          "editorMode": "code",
+          "legendFormat": "{{reason_class}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "noValue": "Needs the connector update"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "timeout"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No answer from Microsoft in time (timeout)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "connection"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Connection to Microsoft dropped"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "throttled"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft kept throttling (HTTP 429)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "internal_error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Microsoft internal error"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
     {
       "type": "row",
       "title": "THROTTLING \u2014 is Microsoft rate-limiting us?",
@@ -174,7 +2862,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 82
       },
       "panels": [],
       "id": 1
@@ -241,7 +2929,7 @@
         "h": 8,
         "w": 6,
         "x": 0,
-        "y": 1
+        "y": 83
       }
     },
     {
@@ -310,7 +2998,7 @@
         "h": 8,
         "w": 12,
         "x": 6,
-        "y": 1
+        "y": 83
       }
     },
     {
@@ -379,7 +3067,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 1
+        "y": 83
       }
     },
     {
@@ -390,7 +3078,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 91
       },
       "panels": [],
       "id": 2
@@ -494,7 +3182,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 10
+        "y": 92
       }
     },
     {
@@ -585,7 +3273,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 10
+        "y": 92
       }
     },
     {
@@ -596,7 +3284,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 100
       },
       "panels": [],
       "id": 3
@@ -667,7 +3355,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 19
+        "y": 101
       }
     },
     {
@@ -749,7 +3437,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 19
+        "y": 101
       }
     },
     {
@@ -818,7 +3506,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 19
+        "y": 101
       }
     },
     {
@@ -834,7 +3522,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 27
+        "y": 109
       },
       "fieldConfig": {
         "defaults": {
@@ -968,7 +3656,7 @@
         "h": 8,
         "w": 16,
         "x": 8,
-        "y": 27
+        "y": 109
       },
       "targets": [
         {
@@ -1116,7 +3804,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 117
       }
     },
     {
@@ -1132,7 +3820,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1191,7 +3879,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1241,7 +3929,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1291,7 +3979,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1341,7 +4029,7 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1399,7 +4087,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 36
+        "y": 118
       },
       "fieldConfig": {
         "defaults": {
@@ -1457,7 +4145,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 122
       },
       "fieldConfig": {
         "defaults": {
@@ -1514,7 +4202,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 122
       },
       "fieldConfig": {
         "defaults": {
@@ -1572,7 +4260,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 48
+        "y": 130
       },
       "fieldConfig": {
         "defaults": {
@@ -1625,7 +4313,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 48
+        "y": 130
       },
       "fieldConfig": {
         "defaults": {
@@ -1678,7 +4366,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 48
+        "y": 130
       },
       "fieldConfig": {
         "defaults": {
@@ -1736,7 +4424,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 56
+        "y": 138
       },
       "fieldConfig": {
         "defaults": {
@@ -1788,7 +4476,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 56
+        "y": 138
       },
       "fieldConfig": {
         "defaults": {
@@ -1844,7 +4532,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 56
+        "y": 138
       },
       "fieldConfig": {
         "defaults": {
@@ -1904,7 +4592,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 56
+        "y": 138
       },
       "fieldConfig": {
         "defaults": {
@@ -1972,7 +4660,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 56
+        "y": 138
       },
       "fieldConfig": {
         "defaults": {
@@ -2027,7 +4715,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 60
+        "y": 142
       },
       "fieldConfig": {
         "defaults": {
@@ -2080,7 +4768,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 60
+        "y": 142
       },
       "fieldConfig": {
         "defaults": {
@@ -2133,7 +4821,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 60
+        "y": 142
       },
       "fieldConfig": {
         "defaults": {
@@ -2186,7 +4874,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 68
+        "y": 150
       },
       "fieldConfig": {
         "defaults": {
@@ -2243,7 +4931,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 76
+        "y": 158
       },
       "options": {
         "mode": "markdown",
@@ -2260,7 +4948,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 85
+        "y": 167
       }
     },
     {
@@ -2271,7 +4959,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 86
+        "y": 168
       },
       "options": {
         "mode": "markdown",
@@ -2291,7 +4979,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2353,7 +5041,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2415,7 +5103,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2477,7 +5165,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2539,7 +5227,7 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2601,7 +5289,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 92
+        "y": 174
       },
       "fieldConfig": {
         "defaults": {
@@ -2667,7 +5355,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 96
+        "y": 178
       },
       "fieldConfig": {
         "defaults": {
@@ -2885,7 +5573,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 96
+        "y": 178
       },
       "fieldConfig": {
         "defaults": {
@@ -3149,7 +5837,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 105
+        "y": 187
       },
       "fieldConfig": {
         "defaults": {
@@ -3230,7 +5918,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 105
+        "y": 187
       },
       "fieldConfig": {
         "defaults": {
@@ -3489,7 +6177,7 @@
         "h": 16,
         "w": 24,
         "x": 0,
-        "y": 114
+        "y": 196
       },
       "options": {
         "mode": "markdown",
@@ -3504,7 +6192,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 130
+        "y": 212
       },
       "panels": [],
       "id": 4
@@ -3575,7 +6263,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 131
+        "y": 213
       }
     },
     {
@@ -3593,7 +6281,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 131
+        "y": 213
       }
     },
     {
@@ -3604,7 +6292,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 139
+        "y": 221
       },
       "panels": [],
       "id": 5
@@ -3675,7 +6363,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 140
+        "y": 222
       }
     },
     {
@@ -3744,7 +6432,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 140
+        "y": 222
       }
     },
     {
@@ -3813,7 +6501,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 140
+        "y": 222
       }
     },
     {
@@ -3824,7 +6512,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 148
+        "y": 230
       },
       "panels": [],
       "id": 6
@@ -3844,7 +6532,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 149
+        "y": 231
       }
     }
   ]
