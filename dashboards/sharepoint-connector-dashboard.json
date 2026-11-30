@@ -218,7 +218,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Etch label sync, start here.** Most of this first row comes from the per-file ledger: one record for every file a label job has finished with. It is refreshed about once a minute (see *Data age*). Jobs shown: the last 14 days plus any still running, at most 50. On the SharePoint Connector board the *Label job* and *Data source* pickers narrow the row, except *Re-check of files waiting on Microsoft*, which always covers every job. *No status export* means no numbers yet, not zero.\n\n- **Labelled**: Microsoft confirmed the label is on the file.\n- **Already had the right label**: nothing was written and nothing was billed.\n- **Waiting on Microsoft**: accepted, not finished yet. The hourly re-check settles these, most within hours.\n- **Failed**: the label is not on the file. *Why files did not get their label* says why.\n- **Skipped**: the file type cannot carry a label, or Microsoft said to try later.\n- **Billed**: label writes sent by the jobs shown, at $0.00185 each; can be slightly low, never high. Azure Cost Management is the billing truth.\n- **Files left** and **Hours left** (in *Label jobs*) are estimates from the remaining batches and the last 3 hours' speed. A *-* means no estimate: the job has finished or just started, or JobEngine cannot tell its size. For *Hours left* also: no file finished in 3 hours (look at the shared queue, second row).\n\nFile, site and person names are never shown here. For the files behind a number, use the per-file report from Job Management."
+        "content": "**Etch label sync, start here.** Most of this first row comes from the per-file ledger: one record for every file a label job has finished with. It is refreshed about once a minute (see *Data age*). Jobs shown: the last 14 days plus any still running, at most 50. On the SharePoint Connector board the *Label job* and *Data source* pickers narrow the row, except *Re-check of files waiting on Microsoft*, which always covers every job. *No status export* means no numbers yet, not zero.\n\n- **Labelled**: Microsoft confirmed the label is on the file.\n- **Already had the right label**: nothing was written and nothing was billed.\n- **Waiting on Microsoft**: accepted, not finished yet. The hourly re-check settles these, most within hours.\n- **Failed**: the label is not on the file. *Why files did not get their label* says why.\n- **Skipped**: the file type cannot carry a label, or Microsoft said to try later.\n- **Billed**: label writes sent by the jobs shown, at $0.00185 each; approximate both ways. Azure Cost Management is the billing truth.\n- **Files left** and **Hours left** (in *Label jobs*) are estimates from the remaining batches and the last 3 hours' speed. A *-* means no estimate: the job has finished or just started, or JobEngine cannot tell its size. For *Hours left* also: no file finished in 3 hours (look at the shared queue, second row).\n\nFile, site and person names are never shown here. For the files behind a number, use the per-file report from Job Management."
       }
     },
     {
@@ -615,7 +615,7 @@
       "id": 405,
       "type": "stat",
       "title": "Billed (USD)",
-      "description": "Label writes sent by the jobs shown (the last 14 days plus any still running, at most 50 jobs), at $0.00185 each. Can be slightly low, never high: a file written again after a retried batch counts once. Azure Cost Management is the billing truth.",
+      "description": "Label writes sent by the jobs shown (the last 14 days plus any still running, at most 50 jobs), at $0.00185 each. Approximate both ways: a write cut off before it was sent can be counted, and a file written again after a retried batch counts once. Azure Cost Management is the billing truth.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1899,7 +1899,7 @@
             },
             "axisSoftMin": 0
           },
-          "noValue": "No running label job in this range"
+          "noValue": "No running label job in this range, or no status export"
         },
         "overrides": []
       },
@@ -2407,7 +2407,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0)) or (0 * max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) - 1)",
+          "expr": "(max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0.5)) or (0 * max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) - 1)",
           "refId": "A",
           "editorMode": "code",
           "instant": true,
@@ -2470,7 +2470,7 @@
       "id": 424,
       "type": "timeseries",
       "title": "Messages finished per hour (all work types)",
-      "description": "How fast the connector works through the shared queue: messages handed to a pod and no longer worked on, per hour, over the last 15 minutes. A message handed out again after a pod stopped counts once more.",
+      "description": "How fast the connector works through the shared queue: messages taken from the queue and no longer worked on, per hour, over the last 15 minutes. A message retried after an error counts once, when it is done.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2487,7 +2487,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
+          "expr": "clamp_min(max(deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Finished per hour"
@@ -2547,7 +2547,7 @@
       "id": 425,
       "type": "timeseries",
       "title": "SharePoint connector pods",
-      "description": "Pods ready to work, and what the autoscaler wants and allows. Wanted above ready means pods are still starting or waiting for room in the cluster. More pods take more messages at once; they do not make Microsoft faster.",
+      "description": "Pods ready to work, and what the autoscaler wants and allows. Wanted above ready: pods still starting, waiting for room in the cluster, or failing (see Container restarts further down). More pods take more messages at once; they do not make Microsoft faster.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
