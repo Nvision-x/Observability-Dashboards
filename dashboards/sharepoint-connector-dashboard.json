@@ -218,7 +218,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Etch label sync, start here.** Most of this first row comes from the per-file ledger: one record for every file a label job has finished with. It is refreshed about once a minute (see *Data age*). It shows the label jobs of the last 14 days, at most 50 of them, running jobs first. On the SharePoint Connector board the *Label job* and *Data source* pickers narrow the row, except the hourly re-check, which always covers every job. *No status export* means there are no numbers yet, which is not the same as zero.\n\n- **Labelled**: Microsoft confirmed the label is on the file (during the job, or later at the hourly re-check).\n- **Already had the right label**: nothing was written and nothing was billed.\n- **Waiting on Microsoft**: Microsoft accepted the label but had not finished. The hourly re-check settles these; most land within hours.\n- **Failed**: the label is not on the file. *Why files did not get their label* says why.\n- **Skipped**: the file type cannot carry a label, or Microsoft asked us to try later.\n- **Billed**: label writes sent by the jobs shown, at $0.00185 each. Azure Cost Management is the billing truth.\n- **Files left** and **Hours left** (in *Label jobs*) are estimates from the job's remaining batches and its speed over the last 3 hours. A *-* means no estimate: the job has finished, or JobEngine does not report the job's queued batches yet. For *Hours left* it can also mean the job finished no files in the last 3 hours; then check whether other SharePoint work is ahead of it in the shared queue (second row).\n\nFile, site and person names are never shown here. For the files behind a number, use the per-file report from Job Management."
+        "content": "**Etch label sync, start here.** Most of this first row comes from the per-file ledger: one record for every file a label job has finished with. It is refreshed about once a minute (see *Data age*). Jobs shown: the last 14 days plus any still running, at most 50. On the SharePoint Connector board the *Label job* and *Data source* pickers narrow the row, except *Re-check of files waiting on Microsoft*, which always covers every job. *No status export* means no numbers yet, not zero.\n\n- **Labelled**: Microsoft confirmed the label is on the file.\n- **Already had the right label**: nothing was written and nothing was billed.\n- **Waiting on Microsoft**: accepted, not finished yet. The hourly re-check settles these, most within hours.\n- **Failed**: the label is not on the file. *Why files did not get their label* says why.\n- **Skipped**: the file type cannot carry a label, or Microsoft said to try later.\n- **Billed**: label writes sent by the jobs shown, at $0.00185 each; can be slightly low, never high. Azure Cost Management is the billing truth.\n- **Files left** and **Hours left** (in *Label jobs*) are estimates from the remaining batches and the last 3 hours' speed. A *-* means no estimate: the job has finished or just started, or JobEngine cannot tell its size. For *Hours left* also: no file finished in 3 hours (look at the shared queue, second row).\n\nFile, site and person names are never shown here. For the files behind a number, use the per-file report from Job Management."
       }
     },
     {
@@ -615,7 +615,7 @@
       "id": 405,
       "type": "stat",
       "title": "Billed (USD)",
-      "description": "Approximate. Label writes sent by the jobs shown (the last 14 days, at most 50 jobs), at $0.00185 each. Azure Cost Management is the billing truth.",
+      "description": "Label writes sent by the jobs shown (the last 14 days plus any still running, at most 50 jobs), at $0.00185 each. Can be slightly low, never high: a file written again after a retried batch counts once. Azure Cost Management is the billing truth.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -708,7 +708,7 @@
         "defaults": {
           "unit": "s",
           "decimals": 0,
-          "noValue": "No status export yet",
+          "noValue": "No status export",
           "color": {
             "mode": "thresholds"
           },
@@ -1321,7 +1321,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(sort_desc(sum by (reason) (max by (job_id, state, reason) (etch_label_sync_job_files_by_reason{state=~\"failed|not_applied\", job_id=~\"$label_job\", access_id=~\"$access_id\"})))) or on() label_replace(vector(0) and on() group(etch_label_sync_status_refresh_timestamp_seconds), \"reason\", \"none\", \"\", \"\")",
+          "expr": "sort_desc((sum by (reason) (max by (job_id, state, reason) (etch_label_sync_job_files_by_reason{state=~\"failed|not_applied\", job_id=~\"$label_job\", access_id=~\"$access_id\"}))) or on() label_replace(vector(0) and on() group(etch_label_sync_status_refresh_timestamp_seconds), \"reason\", \"none\", \"\", \"\"))",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "{{reason}}",
@@ -1858,7 +1858,7 @@
       "id": 413,
       "type": "timeseries",
       "title": "Files finished per hour, by job",
-      "description": "How many files each label job finished in the hour before each point. A flat zero while a job is still running usually means its batches are waiting behind other work in the shared queue (second row).",
+      "description": "How many files each running label job finished in the hour before each point; a job drops out once it has finished. A flat zero while a job is still running usually means its batches are waiting behind other work in the shared queue (second row).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1875,7 +1875,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (job_id) (etch_label_sync_job_files_last_hour{job_id=~\"$label_job\", access_id=~\"$access_id\"}) * on (job_id) group_left (datasource) topk by (job_id) (1, max by (job_id, datasource) (etch_label_sync_job_info{job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
+          "expr": "(max by (job_id) (etch_label_sync_job_files_last_hour{job_id=~\"$label_job\", access_id=~\"$access_id\"}) and on (job_id) max by (job_id) (etch_label_sync_job_info{status=~\"new|started|running|paused\", job_id=~\"$label_job\", access_id=~\"$access_id\"})) * on (job_id) group_left (datasource) topk by (job_id) (1, max by (job_id, datasource) (etch_label_sync_job_info{job_id=~\"$label_job\", access_id=~\"$access_id\"}))",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "{{datasource}} {{job_id}}"
@@ -1898,7 +1898,8 @@
               "group": "A"
             },
             "axisSoftMin": 0
-          }
+          },
+          "noValue": "No running label job in this range"
         },
         "overrides": []
       },
@@ -1959,7 +1960,7 @@
             },
             "axisSoftMin": 0
           },
-          "noValue": "No estimate: no running job, no status export, or JobEngine does not report queued batches yet"
+          "noValue": "No estimate: no running job, no status export, or JobEngine cannot tell the job's size yet"
         },
         "overrides": []
       },
@@ -1978,8 +1979,8 @@
     {
       "id": 415,
       "type": "timeseries",
-      "title": "Hourly re-check of files waiting on Microsoft",
-      "description": "Each hour the re-check looks again at files Microsoft accepted but had not finished. Each bar is one hour: how many it found labelled, still waiting, or given up on after 48 h. Covers every label job on the connector; the Label job and Data source pickers do not narrow it.",
+      "title": "Re-check of files waiting on Microsoft",
+      "description": "Every hour the re-check looks again at files Microsoft accepted but had not finished: how many it found labelled, still waiting, or given up on after 48 h. Each bar is one time slot (15 minutes on ranges up to about a week, longer on wider ones), so a run is one burst of bars; a slot appears once it has ended. Covers every label job on the connector; the Label job and Data source pickers do not narrow it.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2112,13 +2113,13 @@
           "sort": "desc"
         }
       },
-      "interval": "1h"
+      "interval": "15m"
     },
     {
       "id": 416,
       "type": "stat",
       "title": "Last re-check",
-      "description": "When the hourly re-check last looked at a waiting file of the selected jobs.",
+      "description": "When the re-check last looked at a waiting file of the selected jobs.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2280,7 +2281,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Why a label job can sit still.** Label jobs, the hourly re-check, the weekly scan and augment runs all share ONE first-in, first-out queue on the SharePoint connector. A label job's batches wait behind every message queued before them, whatever kind it is.\n\n- *Messages waiting* is that queue. It does not say which kind each message is.\n- *About hours until the queue is empty* divides it by how many messages the connector finished in the last hour (handed to a pod and no longer worked on). It covers all work, not only labels. *Not moving* means messages wait and none finished in the last hour.\n- *Pods* is how many connector pods are running; more pods do not make Microsoft faster (third row)."
+        "content": "**Why a label job can sit still.** Label jobs, the hourly re-check, the weekly scan and augment runs share ONE first-in, first-out queue on the SharePoint connector: a label batch waits behind every message queued before it.\n\n- *Messages waiting* is that queue, all kinds together.\n- *About hours until the queue is empty*: messages waiting divided by messages finished in the last hour (all work). *Not moving*: messages wait and none finished in the last hour. *No queue data*: the queue's numbers do not reach this Grafana.\n- *Pods*: connector pods ready to work; more pods do not make Microsoft faster (third row)."
       }
     },
     {
@@ -2304,7 +2305,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"})",
+          "expr": "max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Waiting"
@@ -2314,7 +2315,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(nats_consumer_num_ack_pending{consumer_name=\"sharepoint-scanner-v1\"})",
+          "expr": "max(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
           "refId": "B",
           "editorMode": "code",
           "legendFormat": "Being worked on"
@@ -2337,9 +2338,41 @@
               "group": "A"
             },
             "axisSoftMin": 0
-          }
+          },
+          "noValue": "No queue data"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Waiting"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Being worked on"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -2374,7 +2407,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{consumer_name=\"sharepoint-scanner-v1\"}[1h])) - max(deriv(nats_consumer_num_ack_pending{consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0))",
+          "expr": "(max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0)) or (0 * max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) - 1)",
           "refId": "A",
           "editorMode": "code",
           "instant": true,
@@ -2385,7 +2418,7 @@
         "defaults": {
           "unit": "h",
           "decimals": 1,
-          "noValue": "Not moving: nothing finished in the last hour",
+          "noValue": "No queue data",
           "color": {
             "mode": "thresholds"
           },
@@ -2405,6 +2438,10 @@
                 "0": {
                   "text": "Empty now",
                   "index": 0
+                },
+                "-1": {
+                  "text": "Not moving: nothing finished in the last hour",
+                  "index": 1
                 }
               }
             }
@@ -2450,7 +2487,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{consumer_name=\"sharepoint-scanner-v1\"}[15m])) - max(deriv(nats_consumer_num_ack_pending{consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
+          "expr": "clamp_min(max(deriv(nats_consumer_delivered_consumer_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Finished per hour"
@@ -2473,9 +2510,26 @@
               "group": "A"
             },
             "axisSoftMin": 0
-          }
+          },
+          "noValue": "No queue data"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finished per hour"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -2493,7 +2547,7 @@
       "id": 425,
       "type": "timeseries",
       "title": "SharePoint connector pods",
-      "description": "Pods running, and what the autoscaler wants and allows. More pods take more messages at once; they do not make Microsoft faster.",
+      "description": "Pods ready to work, and what the autoscaler wants and allows. Wanted above ready means pods are still starting or waiting for room in the cluster. More pods take more messages at once; they do not make Microsoft faster.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2510,10 +2564,10 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(kube_deployment_status_replicas{deployment=~\".*sharepoint-connector-be-go\"})",
+          "expr": "max(kube_deployment_status_replicas_ready{deployment=~\".*sharepoint-connector-be-go\"})",
           "refId": "A",
           "editorMode": "code",
-          "legendFormat": "Running"
+          "legendFormat": "Ready"
         },
         {
           "datasource": {
@@ -2555,7 +2609,53 @@
             "axisSoftMin": 0
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ready"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wanted by the autoscaler"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Maximum"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -2654,7 +2754,38 @@
           },
           "noValue": "No labels written in this range"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Middle file (p50)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow file (p90)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
