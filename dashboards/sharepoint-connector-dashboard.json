@@ -65,7 +65,7 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "query": "label_values(sharepoint_content_fetch_success_total, namespace)",
+        "query": "label_values(kube_deployment_spec_replicas{deployment=~\".*sharepoint-connector-be-go.*\"}, namespace)",
         "refresh": 2,
         "multi": true,
         "includeAll": true,
@@ -2305,7 +2305,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
+          "expr": "max by (namespace) (nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Waiting"
@@ -2315,7 +2315,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
+          "expr": "max by (namespace) (nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"})",
           "refId": "B",
           "editorMode": "code",
           "legendFormat": "Being worked on"
@@ -2407,9 +2407,10 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) == 0) or (max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) / (clamp_min(max(deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h])), 0) * 3600 > 0.5)) or (0 * max(nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) - 1)",
+          "expr": "(max by (namespace) (nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) == 0) or max by (namespace) (nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"} / (clamp_min(deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[1h]), 0) * 3600 > 0.5)) or (0 * max by (namespace) (nats_consumer_num_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}) - 1)",
           "refId": "A",
           "editorMode": "code",
+          "legendFormat": "{{namespace}}",
           "instant": true,
           "range": false
         }
@@ -2460,7 +2461,7 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "textMode": "value",
+        "textMode": "auto",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false
@@ -2487,7 +2488,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "clamp_min(max(deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
+          "expr": "clamp_min(max by (namespace) (deriv(nats_consumer_delivered_stream_seq{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m]) - deriv(nats_consumer_num_ack_pending{stream_name=\"JE_SHAREPOINT\", consumer_name=\"sharepoint-scanner-v1\"}[15m])), 0) * 3600",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Finished per hour"
@@ -2564,7 +2565,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(kube_deployment_status_replicas_ready{deployment=~\".*sharepoint-connector-be-go\"})",
+          "expr": "max(kube_deployment_status_replicas_ready{namespace=~\"$namespace\", deployment=~\".*sharepoint-connector-be-go\"})",
           "refId": "A",
           "editorMode": "code",
           "legendFormat": "Ready"
@@ -2574,7 +2575,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=~\".*sharepoint-connector-be-go\"})",
+          "expr": "max(kube_horizontalpodautoscaler_status_desired_replicas{namespace=~\"$namespace\", horizontalpodautoscaler=~\".*sharepoint-connector-be-go\"})",
           "refId": "B",
           "editorMode": "code",
           "legendFormat": "Wanted by the autoscaler"
@@ -2584,7 +2585,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=~\".*sharepoint-connector-be-go\"})",
+          "expr": "max(kube_horizontalpodautoscaler_spec_max_replicas{namespace=~\"$namespace\", horizontalpodautoscaler=~\".*sharepoint-connector-be-go\"})",
           "refId": "C",
           "editorMode": "code",
           "legendFormat": "Maximum"
