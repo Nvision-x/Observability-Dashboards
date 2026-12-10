@@ -1,5 +1,5 @@
 {
-  "__comment": "Pod count and deployments per service, from kube-state-metrics only (Deployment and ReplicaSet objects), so it works for every service, including ones that export no metrics and connectors scaled to zero. One repeated panel per value of $service.",
+  "__comment": "Pod count and deployments per service, from kube-state-metrics only (Deployment and ReplicaSet objects), so it works for every service, including ones that export no metrics and connectors scaled to zero. One repeated panel per value of $service. The datasource picker is visible (like Cluster Health Overview) so the central Grafana can choose the environment. Not in tools/detail-boards.json on purpose: the generator turns $service into a hidden constant, which would collapse the per-service repeat into one panel.",
   "uid": "nx-pod-history",
   "title": "Pod History by Service",
   "description": "Pods per service over time, split by version, with a marker at each deployment.",
@@ -47,11 +47,11 @@
     "list": [
       {
         "name": "datasource",
-        "label": "Datasource",
+        "label": "Environment (Data Source)",
         "type": "datasource",
         "query": "prometheus",
         "refresh": 1,
-        "hide": 2,
+        "hide": 0,
         "includeAll": false,
         "options": [],
         "current": {
@@ -129,7 +129,98 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**One panel per service: how many pods it had over time, and when it was deployed.** Pick services in *Service* at the top and set the time range to the window you are investigating.\n\n- **Coloured area:** pods that were ready, one colour per version (ReplicaSet). In a deployment the old colour drains and the new one fills, even when the count stays the same.\n- **Red:** pods that existed but were not ready. **Dashed line:** pods the service asked for. **Orange bar:** a deployment (a new version created); hover it for the exact time.\n- **Was there any healthy pod?** Yes wherever there is coloured area. No coloured area under a dashed line above 0 means it wanted pods and had none healthy.\n\n**Limits:** counts are sampled every ~30 s, so a pod that lived for less than that can be missed (deployment markers are not: they come from the recorded creation time). Scaling up or down is not a deployment and has no marker. `kubectl rollout restart` is one, even with nothing changed. History goes back as far as Prometheus keeps data (15 days by default). Only Deployments are listed; StatefulSets (NATS, OpenSearch) are not."
+        "content": "**One panel per service: how many pods it had over time, and when it was deployed.** Pick services in *Service* at the top and set the time range to the window you are investigating. On the central Grafana, pick the cluster in *Environment (Data Source)* first.\n\n- **Coloured area:** pods that were ready, one colour per version (ReplicaSet). In a deployment the old colour drains and the new one fills, even when the count stays the same.\n- **Red:** pods that existed but were not ready. **Dashed line:** pods the service asked for. **Orange bar:** a deployment (a new version created); hover it for the exact time.\n- **Was there any healthy pod?** Yes wherever there is coloured area. No coloured area under a dashed line above 0 means it wanted pods and had none healthy.\n- **Rollouts not finished** (the strip under this note): blue while a deployment is under way, red when Kubernetes declared it stuck.\n\n**Limits:** counts are sampled every ~30 s, so a pod that lived for less than that can be missed (deployment markers are not: they come from the recorded creation time). Scaling up or down is not a deployment and has no marker. `kubectl rollout restart` is one, even with nothing changed. History goes back as far as Prometheus keeps data (15 days by default). Only Deployments are listed; StatefulSets (NATS, OpenSearch) are not."
+      }
+    },
+    {
+      "id": 3,
+      "type": "state-timeline",
+      "title": "Rollouts not finished (blue: rolling out, red: stuck)",
+      "description": "**Which services were in the middle of a deployment, and which ones got stuck.** Blue while pods from the previous version still exist next to the new ones. Red once Kubernetes gives up waiting for the rollout to make progress (10 minutes by default, set per service by progressDeadlineSeconds). A service with no bar finished every rollout in the range, or had none.\n\n**Normal:** short blue stretches at each deployment, typically under a few minutes. **Worry:** red, or blue that lasts much longer than usual: the new version is not becoming healthy, so the old one is still serving (or nothing is, if the old pods are gone).\n\n**Next:** that service's panel below, to see whether the new version's pods are not ready, and Cluster Health Overview's crash-looping table for the reason.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "interval": "30s",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (deployment) (kube_deployment_status_condition{namespace=\"$namespace\", deployment=~\"$service\", condition=\"Progressing\", status=\"false\"}) > 0) * 2 or ((max by (deployment) (kube_deployment_status_replicas{namespace=\"$namespace\", deployment=~\"$service\"}) - max by (deployment) (kube_deployment_status_replicas_updated{namespace=\"$namespace\", deployment=~\"$service\"})) > 0) * 0 + 1",
+          "legendFormat": "{{deployment}}",
+          "range": true
+        }
+      ],
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "rolling out",
+                  "color": "blue",
+                  "index": 0
+                },
+                "2": {
+                  "text": "stuck: no progress before the deadline",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
       }
     },
     {
@@ -148,7 +239,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 5
+        "y": 12
       },
       "targets": [
         {
