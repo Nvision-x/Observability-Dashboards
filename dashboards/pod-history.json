@@ -1,0 +1,341 @@
+{
+  "__comment": "Pod count and deployments per service, from kube-state-metrics only (Deployment and ReplicaSet objects), so it works for every service, including ones that export no metrics and connectors scaled to zero. One repeated panel per value of $service.",
+  "uid": "nx-pod-history",
+  "title": "Pod History by Service",
+  "description": "Pods per service over time, split by version, with a marker at each deployment.",
+  "tags": [
+    "git-sync",
+    "nx",
+    "kubernetes",
+    "pods",
+    "deployments"
+  ],
+  "folderUid": null,
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "version": 1,
+  "id": null,
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "hide": 2,
+        "includeAll": false,
+        "options": [],
+        "current": {
+          "text": "default",
+          "value": "default"
+        }
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(kube_deployment_spec_replicas, namespace)",
+        "query": {
+          "query": "label_values(kube_deployment_spec_replicas, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "current": {
+          "text": "default",
+          "value": "default"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "refresh": 2,
+        "sort": 1,
+        "regex": "",
+        "skipUrlSync": false
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(kube_deployment_spec_replicas{namespace=\"$namespace\"}, deployment)",
+        "query": {
+          "query": "label_values(kube_deployment_spec_replicas{namespace=\"$namespace\"}, deployment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "regex": "",
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "How to read this board",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**One panel per service: how many pods it had over time, and when it was deployed.** Pick services in *Service* at the top and set the time range to the window you are investigating.\n\n- **Coloured area:** pods that were ready, one colour per version (ReplicaSet). In a deployment the old colour drains and the new one fills, even when the count stays the same.\n- **Red:** pods that existed but were not ready. **Dashed line:** pods the service asked for. **Orange bar:** a deployment (a new version created); hover it for the exact time.\n- **Was there any healthy pod?** Yes wherever there is coloured area. No coloured area under a dashed line above 0 means it wanted pods and had none healthy.\n\n**Limits:** counts are sampled every ~30 s, so a pod that lived for less than that can be missed (deployment markers are not: they come from the recorded creation time). Scaling up or down is not a deployment and has no marker. `kubectl rollout restart` is one, even with nothing changed. History goes back as far as Prometheus keeps data (15 days by default). Only Deployments are listed; StatefulSets (NATS, OpenSearch) are not."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "$service",
+      "description": "**How many pods this service had, and when it was deployed.** The coloured area is pods that were ready (passing their health check), one colour per version; red on top is pods that existed but were not ready. The dashed line is how many pods the service asked for. An orange bar marks a deployment: the moment a new version was created. Hover it for the exact time.\n\n**Normal:** the coloured area reaches the dashed line. During a deployment the old colour drains and the new one fills, with the total staying about the same. A dashed line at 0 with no area is a service scaled to zero on purpose. **Worry:** the dashed line above 0 with no coloured area, which means the service wanted pods and had none healthy; or red that does not go away.\n\n**Next:** the service's own board, for errors and logs at that time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "repeat": "service",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (replicaset) (kube_replicaset_status_ready_replicas{namespace=\"$namespace\"}) * on (replicaset) group_left () max by (replicaset) (kube_replicaset_owner{namespace=\"$namespace\", owner_kind=\"Deployment\", owner_name=~\"$service\"})) > 0",
+          "legendFormat": "{{replicaset}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max(kube_deployment_status_replicas{namespace=\"$namespace\", deployment=~\"$service\"}) - max(kube_deployment_status_replicas_ready{namespace=\"$namespace\", deployment=~\"$service\"})) > 0",
+          "legendFormat": "not ready",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_deployment_spec_replicas{namespace=\"$namespace\", deployment=~\"$service\"})",
+          "legendFormat": "wanted",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (replicaset) (kube_replicaset_created{namespace=\"$namespace\"}) * on (replicaset) group_left () max by (replicaset) (kube_replicaset_owner{namespace=\"$namespace\", owner_kind=\"Deployment\", owner_name=~\"$service\"})) * 1000 and on (replicaset) ((time() - (max by (replicaset) (kube_replicaset_created{namespace=\"$namespace\"}) * on (replicaset) group_left () max by (replicaset) (kube_replicaset_owner{namespace=\"$namespace\", owner_kind=\"Deployment\", owner_name=~\"$service\"}))) < scalar(clamp_min(vector($__interval_ms / 1000), 60) + 60))",
+          "legendFormat": "deployed {{replicaset}}",
+          "range": true
+        }
+      ],
+      "interval": "30s",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "shades",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "pods",
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not ready"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "wanted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^deployed .*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.barAlignment",
+                "value": -1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
