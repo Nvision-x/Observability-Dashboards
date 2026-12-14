@@ -3726,10 +3726,10 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Whether each pod has registered itself with the registration service**, shown as the current state over time: registered, pending (no answer yet), unreachable (the registry or network is failing), rejected (the registry refused, retrying), rejected_final (refused for good), build_failed (the registration could not be built), lane_missing (no test-connection lane is being served), disabled (registration is switched off).\n\nThe registration series exist only on builds that include the registration-metrics change, so older pods show No data here. Connector pods scale to zero, so a pod's line exists only while a scanner pod is running.\n\n**Normal:** registered, after a short pending at start-up. lane_missing, rejected_final and build_failed are the states to alert on: no other panel reports them, and the pod is not registering. unreachable held for longer than a deploy takes is worth alerting on too.\n\n**Next:** 'Registration Attempts by Result' for whether attempts are still failing, and the connector logs for the reason.",
+      "description": "**Whether each pod has registered itself with the registration service**, shown as the current state over time: registered, pending (no answer yet), unreachable (the registry or network is failing), rejected (the registry refused, retrying), rejected_final (refused for good, before the pod ever registered), auth_refused (the registry refused this pod's credentials), local_fault (the registration call failed inside the connector; only a change to the connector fixes it), build_failed (the registration could not be built), disabled (registration is switched off). A pod that registers several connectors shows the worst of them. Older builds also report lane_missing here; newer builds report the lane in 'Test-Connection Lane by Pod'.\n\nThe registration series exist only on builds that include the registration-metrics change, so older pods show No data here. Connector pods scale to zero, so a pod's line exists only while a scanner pod is running.\n\n**Normal:** registered, after a short pending at start-up. rejected_final, auth_refused, local_fault and build_failed are the states to alert on: the pod is not registering. unreachable held for longer than a deploy takes is worth alerting on too. A pod that registered stays registered when its renewals fail: watch 'Since Last Success' for that.\n\n**Next:** 'Registration Attempts by Result' for whether attempts are still failing, and the connector logs for the reason.",
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 12,
         "x": 0,
         "y": 124
       },
@@ -3782,6 +3782,16 @@
                   "text": "lane_missing",
                   "color": "red",
                   "index": 7
+                },
+                "9": {
+                  "text": "auth_refused",
+                  "color": "red",
+                  "index": 8
+                },
+                "10": {
+                  "text": "local_fault",
+                  "color": "red",
+                  "index": 9
                 }
               }
             }
@@ -3823,7 +3833,87 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"disabled\"}) * 1) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"pending\"}) * 2) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"unreachable\"}) * 3) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"rejected\"}) * 4) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"registered\"}) * 5) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"rejected_final\"}) * 6) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"build_failed\"}) * 7) + on(pod) (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"lane_missing\"}) * 8)",
+          "expr": "(max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"disabled\"} == 1) * 1) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"pending\"} == 1) * 2) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"unreachable\"} == 1) * 3) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"rejected\"} == 1) * 4) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"registered\"} == 1) * 5) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"rejected_final\"} == 1) * 6) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"build_failed\"} == 1) * 7) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"lane_missing\"} == 1) * 8) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"auth_refused\"} == 1) * 9) or (max by (pod) (box_registration_state{namespace=\"$namespace\", pod=~\"$pod\",state=\"local_fault\"} == 1) * 10)",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 1315,
+      "type": "state-timeline",
+      "title": "Test-Connection Lane by Pod",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "**Whether each pod's test-connection lane is being served**: missing while no lane is configured, its consumer is not bound yet, or a bound lane was lost. A manifest registered earlier may still send connection tests to a lane nothing is draining. Not a registration state: the registration panel is unaffected.\n\nOnly builds that export the lane series show it; older builds report lane_missing as a registration state instead.\n\n**Normal:** served. missing for longer than start-up takes is worth alerting on.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 124
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "served",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "missing",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "gray",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.9,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (pod) (box_test_connection_lane_missing{namespace=\"$namespace\", pod=~\"$pod\"})",
           "legendFormat": "{{pod}}"
         }
       ]
