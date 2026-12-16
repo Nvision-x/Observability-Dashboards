@@ -715,7 +715,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**How long finished mailboxes take, while a scan runs** (5-minute window).\n\n**Normal:** flat lines during a scan. A climbing p99 is one large mailbox, not a slow connector.",
+      "description": "**How long finished mailboxes take, while a scan runs** (per interval).\n\n**Normal:** flat lines during a scan. A climbing p99 is one large mailbox, not a slow connector.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -725,8 +725,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": []
@@ -749,7 +750,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (sum_over_time(((last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) - last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p50"
         },
         {
@@ -758,7 +759,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (sum_over_time(((last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) - last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p95"
         },
         {
@@ -767,7 +768,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (sum_over_time(((last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) - last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\", outcome=~\"ok|reported\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p99"
         }
       ],
@@ -777,7 +778,8 @@
         "x": 0,
         "y": 21
       },
-      "id": 10
+      "id": 10,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
@@ -796,8 +798,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": [
@@ -911,7 +914,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, outcome) (sum_over_time(((last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_mailbox_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "{{outcome}}"
         }
       ],
@@ -921,7 +924,8 @@
         "x": 8,
         "y": 21
       },
-      "id": 11
+      "id": 11,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
@@ -940,8 +944,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": []
@@ -964,7 +969,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (sum_over_time(((last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p50"
         },
         {
@@ -973,7 +978,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (sum_over_time(((last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_scan_start_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p95"
         }
       ],
@@ -983,7 +988,8 @@
         "x": 16,
         "y": 21
       },
-      "id": 12
+      "id": 12,
+      "interval": "1m"
     },
     {
       "type": "row",
@@ -1000,7 +1006,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Folder Scan Mode (rate, 5m)",
+      "title": "Folder Scan Mode (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1008,18 +1014,19 @@
       "description": "**When folders were read in full or incrementally, and why.** Same split as 'Folder Scan Mode' on the Overview.\n\n**Normal:** an 'incremental · deltalink_saved' band; full only for new folders.\n\n**Next:** the Overview's Incremental row.",
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "lineWidth": 0,
-            "fillOpacity": 70,
+            "lineWidth": 1,
+            "fillOpacity": 80,
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -1118,7 +1125,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (mode, reason) (rate(outlook_scanner_folder_scan_mode_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m]))",
+          "expr": "sum by (mode, reason) (sum_over_time(((last_over_time(outlook_scanner_folder_scan_mode_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_folder_scan_mode_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_folder_scan_mode_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{mode}} · {{reason}}"
         }
       ],
@@ -1128,11 +1135,12 @@
         "x": 0,
         "y": 30
       },
-      "id": 14
+      "id": 14,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
-      "title": "DeltaLink Store — saves, list failures, row deletes (rate, 5m)",
+      "title": "DeltaLink Store — saves, list failures, row deletes (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1140,15 +1148,16 @@
       "description": "**Every write and read of the deltaLink store (PostgreSQL).** save = a folder's next deltaLink stored; list failed = a mailbox could not read its saved ones (retry, or on the last delivery a full scan); row delete = a gone folder's row removed after its items' delete was sent.\n\n**Normal:** only 'save saved' and the occasional 'row delete deleted'. Anything failed points at the store: the scanner logs say which call.",
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 80,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -1262,7 +1271,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (outcome) (rate(outlook_scanner_deltalink_saves_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m]))",
+          "expr": "sum by (outcome) (sum_over_time(((last_over_time(outlook_scanner_deltalink_saves_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_deltalink_saves_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_deltalink_saves_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "save {{outcome}}"
         },
         {
@@ -1271,7 +1280,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (outcome) (rate(outlook_scanner_deltalink_list_failures_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m]))",
+          "expr": "sum by (outcome) (sum_over_time(((last_over_time(outlook_scanner_deltalink_list_failures_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_deltalink_list_failures_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_deltalink_list_failures_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "list failed · {{outcome}}"
         },
         {
@@ -1280,7 +1289,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (outcome) (rate(outlook_scanner_gone_folder_row_deletes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[5m]))",
+          "expr": "sum by (outcome) (sum_over_time(((last_over_time(outlook_scanner_gone_folder_row_deletes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) - last_over_time(outlook_scanner_gone_folder_row_deletes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_gone_folder_row_deletes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", datasource_id=~\"$datasource_id\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "row delete {{outcome}}"
         }
       ],
@@ -1290,7 +1299,8 @@
         "x": 12,
         "y": 30
       },
-      "id": 15
+      "id": 15,
+      "interval": "1m"
     },
     {
       "type": "stat",
@@ -1568,7 +1578,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Graph requests per mailbox attempt**, retries included. Not filtered by $datasource_id.\n\n**Normal:** a few per folder plus one per page of 50 messages.",
+      "description": "**Graph HTTP calls per mailbox attempt**, retries included; a JSON batch is one call. Not filtered by $datasource_id.\n\n**An augment in the time range inflates it:** its calls are counted, its messages belong to no mailbox attempt. Pick a range with only the scan.\n\n**Normal:** a few per folder plus one per page of 50 messages.",
       "fieldConfig": {
         "defaults": {
           "unit": "locale",
@@ -1628,7 +1638,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Time spent waiting on Graph, per message listed**, in milliseconds. Read it against 'Time per Message': the difference is the connector's own work and the send.\n\n**Normal:** most of Time per Message.",
+      "description": "**Time spent waiting on Graph, per message listed**, in milliseconds. Read it against 'Time per Message': the difference is the connector's own work and the send.\n\n**An augment in the time range inflates it:** its Graph time is counted, the messages it reads are not listed ones. Pick a range with only the scan.\n\n**Normal:** most of Time per Message.",
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
@@ -1688,7 +1698,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Share of Graph requests that were retries.**\n\n**Normal:** 0 %. Above a few percent the scan is being throttled.",
+      "description": "**Share of Graph HTTP calls that were retries**; a JSON batch is one call. The share of refused requests is 'Throttled %' in the Overview.\n\n**Normal:** 0 %. Above a few percent the scan is being throttled.",
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
@@ -1806,7 +1816,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(sum_over_time(((last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) - last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) * 1)[$__range:15s])) / (sum(sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=~\"messages|messages_delta\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=~\"messages|messages_delta\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=~\"messages|messages_delta\"}[15s]) * 1)[$__range:15s])) > 0)"
+          "expr": "sum(sum_over_time(((last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) - last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_scanner_messages_listed_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) * 1)[$__range:15s])) / (sum(sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=~\"messages|messages_delta\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=~\"messages|messages_delta\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=~\"messages|messages_delta\"}[15s]) * 1)[$__range:15s])) > 0)"
         }
       ],
       "gridPos": {
@@ -1824,7 +1834,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**How long each Graph request took, over time**, every endpoint. **How to read it:** time runs left to right, the measured value bottom to top. Each box is 'this many fell in this range, at this moment' — brighter = more; hover a box for the exact count (Value). Colours do not identify individual items.\n\n**Normal:** most boxes under a second; JSON batch requests sit higher.\n\n**Next:** 'Calls by Duration' beside it.",
+      "description": "**How long each Graph request took, over time**, every operation. **How to read it:** time runs left to right, the measured value bottom to top. Each box is 'this many fell in this range, at this moment' — brighter = more; hover a box for the exact count (Value). Colours do not identify individual items.\n\n**Normal:** most boxes under a second; JSON batch requests sit higher.\n\n**Next:** 'Calls by Duration' beside it.",
       "interval": "30s",
       "fieldConfig": {
         "defaults": {
@@ -2085,7 +2095,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Graph Call p50 by Endpoint",
+      "title": "Graph Call p50 by Operation",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2100,8 +2110,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": []
@@ -2124,8 +2135,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, endpoint) (rate(outlook_api_call_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[5m])))",
-          "legendFormat": "{{endpoint}}"
+          "expr": "histogram_quantile(0.5, sum by (le, operation) (sum_over_time(((last_over_time(outlook_api_call_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) - last_over_time(outlook_api_call_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_call_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) * 1)[$__interval:15s])))",
+          "legendFormat": "{{operation}}"
         }
       ],
       "gridPos": {
@@ -2134,11 +2145,12 @@
         "x": 0,
         "y": 56
       },
-      "id": 27
+      "id": 27,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
-      "title": "Mean Graph Time per Call by Endpoint",
+      "title": "Mean Graph Time per Call by Operation",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2153,8 +2165,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": []
@@ -2177,8 +2190,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (endpoint) (rate(outlook_api_call_duration_seconds_sum{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[5m])) / (sum by (endpoint) (rate(outlook_api_call_duration_seconds_count{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[5m])) > 0)",
-          "legendFormat": "{{endpoint}}"
+          "expr": "sum by (operation) (sum_over_time(((last_over_time(outlook_api_call_duration_seconds_sum{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) - last_over_time(outlook_api_call_duration_seconds_sum{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_call_duration_seconds_sum{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) * 1)[$__interval:15s])) / (sum by (operation) (sum_over_time(((last_over_time(outlook_api_call_duration_seconds_count{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) - last_over_time(outlook_api_call_duration_seconds_count{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_call_duration_seconds_count{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\"}[15s]) * 1)[$__interval:15s])) > 0)",
+          "legendFormat": "{{operation}}"
         }
       ],
       "gridPos": {
@@ -2187,11 +2200,12 @@
         "x": 8,
         "y": 56
       },
-      "id": 28
+      "id": 28,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
-      "title": "Listing Pages — full vs incremental vs JSON batch (rate, 5m)",
+      "title": "Listing Pages — full vs incremental vs JSON batch (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2199,15 +2213,16 @@
       "description": "**How the messages were read.** A full listing pages through messages; an incremental one pages through the delta and then fetches the changed messages whole, up to 20 per JSON batch.\n\n**Normal:** messages on a first scan; messages_delta afterwards, with a little messages_batch.",
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 80,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -2276,7 +2291,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=\"messages\"}[5m]))",
+          "expr": "sum(sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "messages (full)"
         },
         {
@@ -2285,7 +2300,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=\"messages_delta\"}[5m]))",
+          "expr": "sum(sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_delta\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_delta\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_delta\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "messages_delta (incremental)"
         },
         {
@@ -2294,7 +2309,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", endpoint=\"messages_batch\"}[5m]))",
+          "expr": "sum(sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_batch\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_batch\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go\", operation=\"messages_batch\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "messages_batch (changed, whole)"
         }
       ],
@@ -2304,7 +2319,8 @@
         "x": 16,
         "y": 56
       },
-      "id": 29
+      "id": 29,
+      "interval": "1m"
     },
     {
       "type": "row",
@@ -2997,7 +3013,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Content Fetches by Kind (rate, 5m)",
+      "title": "Content Fetches by Kind (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3005,18 +3021,19 @@
       "description": "**What was fetched**: message bodies, attachments, or unknown (a request whose source URL could not be read).\n\n**Normal:** message and attachment; unknown is 0.",
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "lineWidth": 0,
-            "fillOpacity": 70,
+            "lineWidth": 1,
+            "fillOpacity": 80,
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -3085,7 +3102,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (kind) (rate(outlook_content_fetch_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m]))",
+          "expr": "sum by (kind) (sum_over_time(((last_over_time(outlook_content_fetch_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_content_fetch_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_content_fetch_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{kind}}"
         }
       ],
@@ -3095,27 +3112,29 @@
         "x": 8,
         "y": 79
       },
-      "id": 39
+      "id": 39,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
-      "title": "Uploaded Bytes (rate)",
+      "title": "Uploaded Bytes (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**How fast content is stored.**\n\n**Normal:** bursts during a classification job.",
+      "description": "**How much content was stored in each interval.**\n\n**Normal:** bursts during a classification job.",
       "fieldConfig": {
         "defaults": {
-          "unit": "Bps",
+          "unit": "bytes",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 80,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": []
@@ -3138,7 +3157,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(outlook_content_uploaded_bytes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m]))",
+          "expr": "sum(sum_over_time(((last_over_time(outlook_content_uploaded_bytes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_content_uploaded_bytes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_content_uploaded_bytes_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "uploaded"
         }
       ],
@@ -3148,7 +3167,8 @@
         "x": 16,
         "y": 79
       },
-      "id": 40
+      "id": 40,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
@@ -3167,8 +3187,9 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
           }
         },
         "overrides": []
@@ -3191,7 +3212,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, outcome) (rate(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le, outcome) (sum_over_time(((last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p50 {{outcome}}"
         },
         {
@@ -3200,7 +3221,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, outcome) (sum_over_time(((last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_content_mailbox_slot_wait_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "p95 {{outcome}}"
         }
       ],
@@ -3210,7 +3231,8 @@
         "x": 0,
         "y": 87
       },
-      "id": 41
+      "id": 41,
+      "interval": "1m"
     },
     {
       "type": "bargauge",
@@ -3435,7 +3457,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Content Graph Calls by Endpoint (rate, 5m)",
+      "title": "Content Graph Calls by Operation (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3443,15 +3465,16 @@
       "description": "**The Graph requests content makes**: message_body for a body, attachment for an attachment's metadata, attachment_value for its bytes.\n\n**Normal:** one or two per fetch.",
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 80,
             "showPoints": "never",
-            "spanNulls": false
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": []
@@ -3474,8 +3497,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (endpoint) (rate(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m]))",
-          "legendFormat": "{{endpoint}}"
+          "expr": "sum by (operation) (sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s]))",
+          "legendFormat": "{{operation}}"
         }
       ],
       "gridPos": {
@@ -3484,11 +3507,12 @@
         "x": 0,
         "y": 95
       },
-      "id": 44
+      "id": 44,
+      "interval": "1m"
     },
     {
       "type": "timeseries",
-      "title": "Content Graph Calls by Status (rate, 5m)",
+      "title": "Content Graph Calls by Status (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3496,18 +3520,19 @@
       "description": "**How Graph answered content's requests.** 404 = the message is gone (a 'not found' reply); 429 = Graph throttled the mailbox.\n\n**Normal:** almost all 2xx.",
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "lineWidth": 0,
-            "fillOpacity": 70,
+            "lineWidth": 1,
+            "fillOpacity": 80,
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -3544,36 +3569,6 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^404$"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "yellow"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^429$"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
               "options": "^4..$"
             },
             "properties": [
@@ -3597,6 +3592,36 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "dark-red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^404$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^429$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
                 }
               }
             ]
@@ -3636,7 +3661,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (status) (rate(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[5m]))",
+          "expr": "sum by (status) (sum_over_time(((last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) - last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_api_calls_total{namespace=\"$namespace\", pod=~\"$pod\", job=~\".*outlook-connector-be-go-content\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{status}}"
         }
       ],
@@ -3646,7 +3671,8 @@
         "x": 12,
         "y": 95
       },
-      "id": 45
+      "id": 45,
+      "interval": "1m"
     },
     {
       "type": "row",
@@ -3669,7 +3695,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Connection tests answered in the selected range**, by outcome: success, credential_error (the credential could not be read, or Entra ID rejected it), permission_denied (signed in, but Microsoft Graph refused a call the scan needs), timeout, error, publish_failed (the verdict could not be delivered).\n\nThere is no partial outcome: a test that could not read some mailboxes or folders fails with the code of the first one. Totals add up every test in the range, and a test redelivered after a pod shutdown is counted on the pod that answers it.\n\n**Normal:** mostly success. permission_denied means the Entra ID app lacks a Graph permission or an application access policy shuts it out of some mailboxes; credential_error, timeout, error or publish_failed point at the credential, the connector or Microsoft Graph.\n\n**Next:** 'Connection Test Outcomes (rate, 5m)' beside it for when they happened, and 'Connection Test Errors by Code (rate, 5m)' for the reason.",
+      "description": "**Connection tests answered in the selected range**, by outcome: success, credential_error (the credential could not be read, or Entra ID rejected it), permission_denied (signed in, but Microsoft Graph refused a call the scan needs), timeout, error, publish_failed (the verdict could not be delivered).\n\nThere is no partial outcome: a test that could not read some mailboxes or folders fails with the code of the first one. Totals add up every test in the range, and a test redelivered after a pod shutdown is counted on the pod that answers it.\n\n**Normal:** mostly success. permission_denied means the Entra ID app lacks a Graph permission or an application access policy shuts it out of some mailboxes; credential_error, timeout, error or publish_failed point at the credential, the connector or Microsoft Graph.\n\n**Next:** 'Connection Test Outcomes (per interval)' beside it for when they happened, and 'Connection Test Errors by Code (per interval)' for the reason.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -3819,12 +3845,12 @@
     {
       "id": 1302,
       "type": "timeseries",
-      "title": "Connection Test Outcomes (rate, 5m)",
+      "title": "Connection Test Outcomes (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**When connection tests were answered**, by outcome, stacked. A test shorter than a scrape interval can read 0 here and still be counted in 'Connection Tests by Outcome'.\n\n**Normal:** short green bursts when someone tests a connection. Sustained red or orange means tests keep failing.\n\n**Next:** 'Connection Test Errors by Code (rate, 5m)' for the reason.",
+      "description": "**When connection tests were answered**, by outcome, stacked, one bar per interval. A test that started and finished between two scrapes still shows as a bar.\n\n**Normal:** green bars when someone tests a connection. Red or orange bars that keep coming mean tests keep failing.\n\n**Next:** 'Connection Test Errors by Code (per interval)' for the reason.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -3833,11 +3859,16 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "custom": {
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -3940,10 +3971,11 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (outcome) (rate(outlook_connectiontest_requests_total{namespace=\"$namespace\", pod=~\"$pod\"}[5m]))",
+          "expr": "sum by (outcome) (sum_over_time(((last_over_time(outlook_connectiontest_requests_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) - last_over_time(outlook_connectiontest_requests_total{namespace=\"$namespace\", pod=~\"$pod\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_connectiontest_requests_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{outcome}}"
         }
-      ]
+      ],
+      "interval": "1m"
     },
     {
       "id": 1303,
@@ -3953,7 +3985,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**How long a connection test takes end to end**, 95th percentile by requested depth. connect takes about a second; mailbox and size grow with the number of users in the tenant; a debug folder test is quick, and a debug message_counts walk of one mailbox can run up to its 55-minute cap (a walk estimated at more than 10 minutes is refused unless run_anyway is set).\n\n**Normal:** each depth stays near its usual time. A message_counts walk sitting at the cap means it was cut short, and a connect test taking many seconds means Entra ID, Microsoft Graph or the credential fetch is slow.\n\n**Next:** 'Connection Test Outcomes (rate, 5m)' for tests that ended in timeout.",
+      "description": "**How long a connection test takes end to end**, 95th percentile by requested depth, per interval: a point only where tests finished. connect takes about a second; mailbox and size grow with the number of users in the tenant; a debug folder test is quick, and a debug message_counts walk of one mailbox can run up to its 55-minute cap (a walk estimated at more than 10 minutes is refused unless run_anyway is set).\n\n**Normal:** each depth stays near its usual time. A message_counts walk sitting at the cap means it was cut short, and a connect test taking many seconds means Entra ID, Microsoft Graph or the credential fetch is slow.\n\n**Next:** 'Connection Test Outcomes (per interval)' for tests that ended in timeout.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -3962,7 +3994,14 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "pointSize": 5
+          }
         },
         "overrides": []
       },
@@ -3973,15 +4012,16 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, depth) (rate(outlook_connectiontest_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, depth) (sum_over_time(((last_over_time(outlook_connectiontest_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) - last_over_time(outlook_connectiontest_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_connectiontest_duration_seconds_bucket{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) * 1)[$__interval:15s])))",
           "legendFormat": "{{depth}}"
         }
-      ]
+      ],
+      "interval": "1m"
     },
     {
       "id": 1304,
       "type": "timeseries",
-      "title": "Connection Test Errors by Code (rate, 5m)",
+      "title": "Connection Test Errors by Code (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3995,11 +4035,16 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "custom": {
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": []
@@ -4011,20 +4056,21 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (error_code) (rate(outlook_errors_total{operation=\"connection_test\", namespace=\"$namespace\", pod=~\"$pod\"}[5m]))",
+          "expr": "sum by (error_code) (sum_over_time(((last_over_time(outlook_errors_total{operation=\"connection_test\", namespace=\"$namespace\", pod=~\"$pod\"}[15s]) - last_over_time(outlook_errors_total{operation=\"connection_test\", namespace=\"$namespace\", pod=~\"$pod\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_errors_total{operation=\"connection_test\", namespace=\"$namespace\", pod=~\"$pod\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{error_code}}"
         }
-      ]
+      ],
+      "interval": "1m"
     },
     {
       "id": 1305,
       "type": "timeseries",
-      "title": "Connection Test Objects Skipped (rate, 5m)",
+      "title": "Connection Test Objects Skipped (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Mailboxes or folders a connection test could not read**, by level. Each is reported on its own node in the result, and the test as a whole fails with the first one's code.\n\n**Normal:** 0. A steady rate means the Entra ID app cannot read some mailboxes or folders, so a scan would miss them too.\n\n**Next:** 'Connection Test Errors by Code (rate, 5m)' for why; the test result in the UI names the objects.",
+      "description": "**Mailboxes or folders a connection test could not read**, by level. Each is reported on its own node in the result, and the test as a whole fails with the first one's code.\n\n**Normal:** no bars. Bars that keep coming mean the Entra ID app cannot read some mailboxes or folders, so a scan would miss them too.\n\n**Next:** 'Connection Test Errors by Code (per interval)' for why; the test result in the UI names the objects.",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -4033,11 +4079,16 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "custom": {
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -4080,10 +4131,11 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (level) (rate(outlook_connectiontest_object_errors_total{namespace=\"$namespace\", pod=~\"$pod\"}[5m]))",
+          "expr": "sum by (level) (sum_over_time(((last_over_time(outlook_connectiontest_object_errors_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) - last_over_time(outlook_connectiontest_object_errors_total{namespace=\"$namespace\", pod=~\"$pod\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_connectiontest_object_errors_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{level}}"
         }
-      ]
+      ],
+      "interval": "1m"
     },
     {
       "type": "row",
@@ -4306,7 +4358,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**Registration attempts made in the selected range**, by result: success (the registry accepted it), rejected (the registry refused it), auth_refused (the registry refused this pod's credentials), failed (no answer: the registry was unreachable or failing). Totals add up every attempt of every pod in the range.\n\n**Normal:** a success at start-up and one about every 6 hours when the pod renews. Rejected or failed attempts that keep coming mean the pod is not (re-)registering. A pod can still read registered while renewals fail, so this is the panel that shows it.\n\n**Next:** 'Registration Attempts (rate, 5m)' beside it for when, and 'Registration State by Pod' for the pod's current state.",
+      "description": "**Registration attempts made in the selected range**, by result: success (the registry accepted it), rejected (the registry refused it), auth_refused (the registry refused this pod's credentials), failed (no answer: the registry was unreachable or failing). Totals add up every attempt of every pod in the range.\n\n**Normal:** a success at start-up and one about every 6 hours when the pod renews. Rejected or failed attempts that keep coming mean the pod is not (re-)registering. A pod can still read registered while renewals fail, so this is the panel that shows it.\n\n**Next:** 'Registration Attempts (per interval)' beside it for when, and 'Registration State by Pod' for the pod's current state.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -4426,12 +4478,12 @@
     {
       "id": 1313,
       "type": "timeseries",
-      "title": "Registration Attempts (rate, 5m)",
+      "title": "Registration Attempts (per interval)",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "**When registration attempts happened**, by result, stacked. An attempt is rare, so a single one can read near 0 here and still be counted in 'Registration Attempts by Result'.\n\n**Normal:** a short green mark at start-up and every 6 hours. A steady orange or red line means the pod keeps trying and the registry keeps refusing it or not answering.\n\n**Next:** 'Registration State by Pod'; the registration service board for its side.",
+      "description": "**When registration attempts happened**, by result, stacked, one bar per interval. A single attempt shows as a bar of 1.\n\n**Normal:** a green bar at start-up and about every 6 hours. Orange or red bars that keep coming mean the pod keeps trying and the registry keeps refusing it or not answering.\n\n**Next:** 'Registration State by Pod'; the registration service board for its side.",
       "gridPos": {
         "h": 8,
         "w": 10,
@@ -4440,11 +4492,16 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "short",
           "custom": {
             "stacking": {
               "mode": "normal"
-            }
+            },
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "drawStyle": "bars"
           }
         },
         "overrides": [
@@ -4517,10 +4574,11 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (result) (rate(outlook_registration_attempts_total{namespace=\"$namespace\", pod=~\"$pod\"}[5m]))",
+          "expr": "sum by (result) (sum_over_time(((last_over_time(outlook_registration_attempts_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) - last_over_time(outlook_registration_attempts_total{namespace=\"$namespace\", pod=~\"$pod\"}[1d] offset 15s)) >= 0 or last_over_time(outlook_registration_attempts_total{namespace=\"$namespace\", pod=~\"$pod\"}[15s]) * 1)[$__interval:15s]))",
           "legendFormat": "{{result}}"
         }
-      ]
+      ],
+      "interval": "1m"
     },
     {
       "id": 1314,
