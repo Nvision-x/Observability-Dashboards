@@ -1,313 +1,180 @@
 {
   "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": "-- Grafana --",
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      }
-    ]
+    "list": []
   },
   "editable": true,
-  "gnetId": null,
   "graphTooltip": 1,
   "id": null,
   "links": [],
   "panels": [
     {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "msg/s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 0
+      "type": "text",
+      "title": "How to read this board",
+      "options": {
+        "mode": "markdown",
+        "content": "**How many messages are in each NATS stream right now, whether anything is consuming them, and what is piling up in the dead-letter queues.**\n\n**Streams come in three kinds, told apart by name:** queues (work waiting for a service), DLQs (`DLQ_*`, `*_DLQ`: messages that failed too many times and were set aside; nothing consumes them on purpose) and data stores (`KV_*`, `OBJ_*`, `*_STATUS`: data kept to be looked up by key, not work to process; they have no consumer on purpose).\n\n**The top rows show the value now; the line charts show when.** The stream selector filters every panel except NATS Server Health.\n\n**It cannot show what is inside a message.** For that, read the stream with the NATS CLI or NUI.\n\nHover the ⓘ on any panel for what it counts, what is normal, and where to look next."
       },
       "id": 1,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "rate(nats_varz_in_msgs{server_id=~\"$server\"}[1m])",
-          "legendFormat": "Messages In - {{server_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "rate(nats_varz_out_msgs{server_id=~\"$server\"}[1m])",
-          "legendFormat": "Messages Out - {{server_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Message Rate (In/Out)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
+        "h": 6,
+        "w": 24,
+        "x": 0,
         "y": 0
-      },
+      }
+    },
+    {
+      "type": "row",
+      "title": "Right Now",
+      "collapsed": false,
+      "panels": [],
       "id": 2,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "rate(nats_varz_in_bytes{server_id=~\"$server\"}[1m])",
-          "legendFormat": "Bytes In - {{server_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "rate(nats_varz_out_bytes{server_id=~\"$server\"}[1m])",
-          "legendFormat": "Bytes Out - {{server_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Throughput (Bytes In/Out)",
-      "type": "timeseries"
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "stat",
+      "title": "NATS Backlog",
+      "description": "**Messages waiting in queues for a consumer to pick them up.** Sum over every consumer of the selected queues; DLQs and data stores are not included.\n\n**Normal:** spikes during scans and extractions that drain back to 0. A number that stays up means a service is not keeping up, or is not asking for work: check 'Waiting Pulls' in the consumers table.\n\n**Next:** 'Streams Right Now' below for which queue.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 1000
-              },
-              {
-                "color": "red",
-                "value": 5000
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
               }
-            ]
-          },
-          "unit": "short"
+            }
+          ]
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 8
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
       },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))) or vector(0)"
+        }
+      ],
       "id": 3,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 7
       },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_connz_num_connections{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Active Connections",
-      "type": "stat"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "stat",
+      "title": "NATS In Flight",
+      "description": "**Messages handed to a consumer and not acknowledged yet:** work being done right now.\n\n**Normal:** close to the number of workers busy. Held up while the backlog does not move means the workers are stuck.\n\n**Next:** 'Consumer Backlog' for when it started.",
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 10000
-              },
-              {
-                "color": "red",
-                "value": 50000
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
               }
-            ]
-          },
-          "unit": "short"
+            }
+          ]
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 8
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
       },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))) or vector(0)"
+        }
+      ],
       "id": 4,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 7
       },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_subsz_num_subscriptions{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Active Subscriptions",
-      "type": "stat"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "stat",
+      "title": "NATS Redelivered",
+      "description": "**Messages being retried after a failure** (handed out more than once, not acknowledged yet).\n\n**Normal:** 0. A message is retried up to its consumer's max deliver and then moved to a DLQ.\n\n**Next:** the consumers table for which consumer, and the Dead-Letter Queues row.",
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -316,1065 +183,2175 @@
                 "value": null
               },
               {
-                "color": "yellow",
+                "color": "orange",
                 "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(max by (stream_name, consumer_name) (nats_consumer_num_redelivered{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))) or vector(0)"
+        }
+      ],
+      "id": 5,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Msgs Past Max Deliver",
+      "description": "**Messages still stored in a queue that no consumer will hand out again:** delivered the maximum number of times and never acknowledged, and not moved to a DLQ either. Computed as the queue's messages minus what its consumers still have pending or in flight.\n\n**Normal:** 0. Anything else is work silently stuck forever; the consumers' own counts do not show it.\n\n**Next:** 'Streams Right Now' for which queue; read the messages with the NATS CLI or NUI.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-green",
+                "value": null
               },
               {
                 "color": "red",
-                "value": 10
+                "value": 1
               }
             ]
-          },
-          "unit": "short"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 8
-      },
-      "id": 5,
       "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
         "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "text": {},
-        "textMode": "auto"
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
       },
-      "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "nats_varz_slow_consumers{server_id=~\"$server\"}",
-          "refId": "A"
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum((max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) - on (stream_name) sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})) - on (stream_name) sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))) > 0)) or vector(0)"
         }
       ],
-      "title": "Slow Consumers",
-      "type": "stat"
+      "id": 6,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "stat",
+      "title": "Msgs Without Consumer",
+      "description": "**Messages in queues that have no consumer at all.** Nothing will ever deliver them: the service that should read the queue does not exist or never created its consumer.\n\n**Normal:** 0. A stream that a service reads directly instead of through a consumer also shows here; then the number is expected, but someone should know which stream it is.\n\n**Next:** 'Streams Right Now', the row with 'Consumers' at 0, then the board of the service that should read that stream.",
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "dark-green",
                 "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
               }
             ]
-          },
-          "unit": "short"
+          }
         },
         "overrides": []
       },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum((max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) and on (stream_name) (max by (stream_name) (nats_stream_consumer_count{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) == 0)) > 0)) or vector(0)"
+        }
+      ],
+      "id": 7,
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 8
+        "w": 4,
+        "x": 16,
+        "y": 7
       },
-      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "DLQ Depth",
+      "description": "**Messages set aside in dead-letter queues after failing every retry.** Each one is work that did not happen: a file not extracted, a folder not scanned.\n\n**Normal:** 0. It goes down only when a service or a person replays or purges the DLQ, not by itself.\n\n**Next:** the Dead-Letter Queues row for which one and since when.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
         "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "text": {},
-        "textMode": "auto"
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
       },
-      "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "nats_routez_num_routes{server_id=~\"$server\"}",
-          "refId": "A"
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"}))) or vector(0)"
         }
       ],
-      "title": "Cluster Routes",
-      "type": "stat"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 12
-      },
-      "id": 7,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_varz_cpu{server_id=~\"$server\"}",
-          "legendFormat": "CPU Usage - {{server_name}}",
-          "refId": "A"
-        }
-      ],
-      "title": "CPU Usage",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 12
-      },
       "id": 8,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 7
       },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_varz_mem{server_id=~\"$server\"}",
-          "legendFormat": "Memory Usage - {{server_name}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Memory Usage",
-      "type": "timeseries"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "table",
+      "title": "Streams Right Now",
+      "description": "**Every stream, one row each, in alphabetical order.** Click a column header to sort by it (Messages puts the fullest first); the funnel icon next to a header filters that column. Pending, In Flight and Redelivered add up all the stream's consumers.\n\n**Non-empty For** is how long the stream has had messages without going back to 0, inside the time range. Blank means it is empty now. If it was never empty in the range, it counts from the oldest data Prometheus has, so read it as 'at least'.\n\n**Worry:** a queue with messages and 0 consumers (red in 'No Consumer'), anything in 'Past Max Deliver', or a DLQ that grows.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "label_replace(label_replace(label_replace(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\"}), \"kind\", \"queue\", \"stream_name\", \".*\"), \"kind\", \"DLQ\", \"stream_name\", \"DLQ_.*|.*_DLQ\"), \"kind\", \"store\", \"stream_name\", \"KV_.*|OBJ_.*|.*_STATUS\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name) (nats_stream_total_bytes{container=\"prom-exporter\", stream_name=~\"$stream\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name) (nats_stream_consumer_count{container=\"prom-exporter\", stream_name=~\"$stream\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\"}))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\"}))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_redelivered{container=\"prom-exporter\", stream_name=~\"$stream\"}))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) - on (stream_name) sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})) - on (stream_name) sum by (stream_name) (max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) and on (stream_name) (max by (stream_name) (nats_stream_consumer_count{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}) == 0)) > 0",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(time() - (max by (stream_name) (max_over_time((timestamp(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\"}) == 0))[$__range:1m])) or min by (stream_name) (min_over_time((timestamp(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\"})))[$__range:1m])))) and on (stream_name) (max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\"}) > 0)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "stream_name",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true,
+              "Time 10": true,
+              "Time 11": true
+            },
+            "renameByName": {
+              "stream_name": "Stream",
+              "kind": "Kind",
+              "Value #A": "Messages",
+              "Value #B": "Bytes",
+              "Value #C": "Consumers",
+              "Value #D": "Pending",
+              "Value #E": "In Flight",
+              "Value #F": "Redelivered",
+              "Value #G": "Past Max Deliver",
+              "Value #H": "No Consumer",
+              "Value #I": "Non-empty For"
+            },
+            "indexByName": {
+              "stream_name": 0,
+              "kind": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8,
+              "Value #H": 9,
+              "Value #I": 10
+            }
+          }
+        }
+      ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
+          "unit": "locale",
+          "decimals": 0,
           "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pending"
             },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
               }
             ]
           },
-          "unit": "short"
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In Flight"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Redelivered"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Past Max Deliver"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "No Consumer"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bytes"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Non-empty For"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 20
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Stream",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false
+        }
       },
       "id": 9,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_connz_num_connections{server_id=~\"$server\"}",
-          "legendFormat": "Connections - {{server_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "nats_connz_pending_bytes{server_id=~\"$server\"}",
-          "legendFormat": "Pending Bytes - {{server_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Connections & Pending Data",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 20
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 11
       },
-      "id": 10,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_routez_num_routes{server_id=~\"$server\"}",
-          "legendFormat": "Routes - {{server_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "nats_gatewayz_num_gateways{server_id=~\"$server\"}",
-          "legendFormat": "Gateways - {{server_name}}",
-          "refId": "B"
-        },
-        {
-          "expr": "nats_leafz_num_leafs{server_id=~\"$server\"}",
-          "legendFormat": "Leaf Nodes - {{server_name}}",
-          "refId": "C"
-        }
-      ],
-      "title": "Cluster Connectivity (Routes/Gateways/Leafs)",
-      "type": "timeseries"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
+      "type": "row",
+      "title": "Over Time",
       "collapsed": false,
-      "datasource": "${datasource}",
+      "panels": [],
+      "id": 10,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 28
-      },
-      "id": 20,
-      "panels": [],
-      "title": "JetStream Metrics",
-      "type": "row"
+        "y": 23
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "timeseries",
+      "title": "Queue Messages (top 10)",
+      "description": "**Messages stored in each queue over time:** the ten fullest at each moment. DLQs have their own row; data stores only appear in 'Streams Right Now'.\n\n**Normal:** bumps that come back to 0. A line that climbs or stays flat above 0 is a queue nobody is draining.\n\n**Next:** 'Consumer Backlog' to see whether its consumer is pending, in flight or retrying.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "topk(10, max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))",
+          "legendFormat": "{{stream_name}}"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "color": {
-            "mode": "thresholds"
+            "mode": "palette-classic-by-name"
           },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 29
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "id": 11,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 24
       },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_streams_total{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Total Streams",
-      "type": "stat"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "timeseries",
+      "title": "Queue In vs Out (rate, 5m)",
+      "description": "**Messages per second written into the selected queues (in) and removed after being processed (out).** Removed is measured by how fast the oldest message moves, so it fits work queues, where a processed message is deleted.\n\n**Normal:** the two lines overlap. In above out for a while is a backlog building up; out at 0 with in above 0 is nobody consuming.\n\n**Next:** 'Queue Messages' to see which queue grows.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(nats_stream_last_seq{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}[5m]))",
+          "legendFormat": "in"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(nats_stream_first_seq{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}[5m]))",
+          "legendFormat": "out"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "ops",
           "color": {
-            "mode": "thresholds"
+            "mode": "palette-classic"
           },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "in"
+            },
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
               }
             ]
           },
-          "unit": "short"
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "out"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
       },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 29
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "id": 12,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_stream_consumer_count{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Total Consumers",
-      "type": "stat"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
       "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 29
-      },
-      "id": 13,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_memory_used_bytes{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "JetStream Memory Used",
-      "type": "stat"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 29
-      },
-      "id": 14,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
-        "text": {},
-        "textMode": "auto"
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_storage_used_bytes{server_id=~\"$server\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "JetStream Storage Used",
-      "type": "stat"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 33
-      },
-      "id": 15,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_stream_total_messages{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "Messages - {{stream_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "nats_stream_total_bytes{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "Bytes - {{stream_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Stream Messages & Bytes",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
+        "h": 9,
         "w": 12,
         "x": 12,
-        "y": 33
+        "y": 24
       },
-      "id": 16,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_consumer_num_pending{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "Pending - {{stream_name}}/{{consumer_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "nats_consumer_num_ack_pending{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "Ack Pending - {{stream_name}}/{{consumer_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Consumer Pending Messages",
-      "type": "timeseries"
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     },
     {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "msg/s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 41
-      },
-      "id": 17,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "rate(nats_consumer_delivered_consumer_seq{server_id=~\"$server\", stream_name=~\"$stream\"}[1m])",
-          "legendFormat": "Delivered - {{stream_name}}/{{consumer_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "rate(nats_consumer_num_redelivered{server_id=~\"$server\", stream_name=~\"$stream\"}[1m])",
-          "legendFormat": "Redelivered - {{stream_name}}/{{consumer_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Consumer Delivery Rate",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "${datasource}",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 41
-      },
-      "id": 18,
-      "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "pluginVersion": "8.0.0",
-      "targets": [
-        {
-          "expr": "nats_stream_first_seq{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "First Seq - {{stream_name}}",
-          "refId": "A"
-        },
-        {
-          "expr": "nats_stream_last_seq{server_id=~\"$server\", stream_name=~\"$stream\"}",
-          "legendFormat": "Last Seq - {{stream_name}}",
-          "refId": "B"
-        }
-      ],
-      "title": "Stream Sequence Numbers",
-      "type": "timeseries"
-    },
-    {
+      "type": "row",
+      "title": "Consumers",
       "collapsed": false,
-      "datasource": "${datasource}",
+      "panels": [],
+      "id": 13,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 49
-      },
-      "id": 21,
-      "panels": [],
-      "title": "Subject-Specific Metrics (if using subjects filter)",
-      "type": "row"
+        "y": 33
+      }
     },
     {
-      "datasource": "${datasource}",
+      "type": "table",
+      "title": "Consumers Right Now",
+      "description": "**Every consumer of the selected queues, in alphabetical order by stream.** Click a column header to sort by it; the funnel icon filters that column.\n\n**Waiting Pulls** is how many fetch requests the service has open, asking for messages. Pending above 0 with Waiting Pulls at 0 means messages are there and no worker is asking for them: the service is down, scaled to 0 or stuck. Pending and In Flight at 0 with Waiting Pulls above 0 is the healthy idle state: the service is up and asking, there is just no work. A stream with no consumer at all is not in this table; see 'Msgs Without Consumer'.\n\n**Next:** 'Consumer Backlog' for when it started, then the board of the service that reads that queue.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name, consumer_name) (nats_consumer_num_redelivered{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name, consumer_name) (nats_consumer_num_waiting{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true,
+              "Time 10": true,
+              "Time 11": true
+            },
+            "renameByName": {
+              "stream_name": "Stream",
+              "consumer_name": "Consumer",
+              "Value #A": "Pending",
+              "Value #B": "In Flight",
+              "Value #C": "Redelivered",
+              "Value #D": "Waiting Pulls"
+            },
+            "indexByName": {
+              "stream_name": 0,
+              "consumer_name": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5
+            }
+          }
+        }
+      ],
       "fieldConfig": {
         "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pending"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In Flight"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Redelivered"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Stream",
+            "desc": false
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Consumer Backlog",
+      "description": "**The selected queues' consumers over time, added together.** Pending = waiting, in flight = being worked on, redelivered = being retried.\n\n**Normal:** spikes that drain to 0. In flight held up while pending does not move means the workers are stuck.\n\n**Next:** pick one stream in the selector to see a single queue.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))",
+          "legendFormat": "pending"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (stream_name, consumer_name) (nats_consumer_num_ack_pending{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))",
+          "legendFormat": "ack pending"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(max by (stream_name, consumer_name) (nats_consumer_num_redelivered{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name!~\"DLQ_.*|.*_DLQ|KV_.*|OBJ_.*|.*_STATUS\"}))",
+          "legendFormat": "redelivered"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
           "color": {
             "mode": "palette-classic"
           },
           "custom": {
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
+            "lineWidth": 2,
             "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pending"
             },
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
           },
-          "mappings": [],
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ack pending"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "redelivered"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 34
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "row",
+      "title": "Dead-Letter Queues",
+      "collapsed": false,
+      "panels": [],
+      "id": 16,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "DLQ Depth by Queue",
+      "description": "**Messages in each dead-letter queue now.** The queue's name says which connector or service the failed work belongs to.\n\n**Normal:** empty. Bars only appear for DLQs with messages.\n\n**Next:** 'DLQ Depth over time' for when they arrived, then the board of the connector or service in the name for why.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"}) > 0",
+          "legendFormat": "{{stream_name}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 17,
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 0,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Added to DLQs",
+      "description": "**Messages that landed in any dead-letter queue during the time range.** Counted from the DLQs' sequence numbers, so it stays right even if someone purged them afterwards.\n\n**Normal:** 0. Widen the range to see when the current depth was built up.\n\n**Next:** 'DLQ Depth over time'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(((max by (stream_name) (nats_stream_last_seq{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"})) - (max by (stream_name) (nats_stream_last_seq{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"} offset $__range))) >= 0 or (max by (stream_name) (nats_stream_last_seq{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"})))) or vector(0)"
+        }
+      ],
+      "id": 18,
+      "gridPos": {
+        "h": 9,
+        "w": 4,
+        "x": 10,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "DLQ Depth over time",
+      "description": "**When work started landing in each dead-letter queue.**\n\n**Normal:** flat at 0. A step up marks the moment something started failing for good.\n\n**Next:** the connector or service board for that time.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\", stream_name=~\"$stream\", stream_name=~\"DLQ_.*|.*_DLQ\"}) > 0",
+          "legendFormat": "{{stream_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 19,
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 45
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "row",
+      "title": "NATS Server Health",
+      "collapsed": false,
+      "panels": [],
+      "id": 20,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 54
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Servers Up",
+      "description": "**NATS servers answering the metrics scrape.**\n\n**Normal:** the number of NATS servers deployed in the cluster.\n\n**Next:** 'Cluster Routes'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(up{container=\"prom-exporter\"})) or vector(0)"
+        }
+      ],
+      "id": 21,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Streams",
+      "description": "**JetStream streams in the cluster, including DLQs and data stores.**\n\n**Normal:** steady; it changes on deploys.\n\n**Next:** 'Streams Right Now'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(max by (stream_name) (nats_stream_total_messages{container=\"prom-exporter\"}))) or vector(0)"
+        }
+      ],
+      "id": 22,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Consumers",
+      "description": "**JetStream consumers in the cluster.**\n\n**Normal:** steady; it changes on deploys.\n\n**Next:** 'Consumers Right Now'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(count(max by (stream_name, consumer_name) (nats_consumer_num_pending{container=\"prom-exporter\"}))) or vector(0)"
+        }
+      ],
+      "id": 23,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Slow Consumers",
+      "description": "**Client connections NATS had to cut off because they could not keep up,** since each server started.\n\n**Normal:** 0. Above 0 means some service is too slow reading its subscriptions.\n\n**Next:** 'Connections & Pending Data'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
               }
             ]
-          },
-          "unit": "msg/s"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 50
-      },
-      "id": 19,
       "options": {
-        "legend": {
-          "calcs": ["mean", "lastNotNull"],
-          "displayMode": "table",
-          "placement": "bottom"
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi"
-        }
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "background"
       },
-      "pluginVersion": "8.0.0",
       "targets": [
         {
-          "expr": "topk(10, sum by (subject) (rate(nats_stream_subject_msgs{server_id=~\"$server\", stream_name=~\"$stream\"}[1m])))",
-          "legendFormat": "{{subject}}",
-          "refId": "A"
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(nats_varz_slow_consumers{container=\"prom-exporter\"})) or vector(0)"
         }
       ],
-      "title": "Top 10 Subjects by Message Rate",
-      "type": "timeseries"
+      "id": 24,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "JetStream Storage",
+      "description": "**Disk used by JetStream across the servers.**\n\n**Normal:** below the limit in 'JetStream Storage vs Limit'.\n\n**Next:** 'Streams Right Now', column Bytes, for which stream.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(nats_varz_jetstream_stats_storage{container=\"prom-exporter\"})) or vector(0)"
+        }
+      ],
+      "id": 25,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "JetStream Memory",
+      "description": "**Memory used by in-memory JetStream streams across the servers.**\n\n**Normal:** small; streams are stored on disk.\n\n**Next:** 'Memory Usage'.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "No data",
+                  "color": "text",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "area",
+        "textMode": "auto",
+        "colorMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(nats_varz_jetstream_stats_memory{container=\"prom-exporter\"})) or vector(0)"
+        }
+      ],
+      "id": 26,
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 55
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Message Rate (in/out)",
+      "description": "**Messages per second through each server, all subjects (JetStream and plain NATS).**\n\n**Normal:** follows the pipeline load.\n\n**Next:** 'Queue In vs Out' for the queues alone.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "rate(nats_varz_in_msgs{container=\"prom-exporter\"}[5m])",
+          "legendFormat": "in {{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "rate(nats_varz_out_msgs{container=\"prom-exporter\"}[5m])",
+          "legendFormat": "out {{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 27,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 59
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Throughput (bytes in/out)",
+      "description": "**Bytes per second through each server.**\n\n**Normal:** follows the pipeline load.\n\n**Next:** 'Message Rate'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "rate(nats_varz_in_bytes{container=\"prom-exporter\"}[5m])",
+          "legendFormat": "in {{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "rate(nats_varz_out_bytes{container=\"prom-exporter\"}[5m])",
+          "legendFormat": "out {{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 28,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 59
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU Usage",
+      "description": "**CPU used by each NATS server process, in percent of one core.**\n\n**Normal:** low.\n\n**Next:** 'Message Rate'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_varz_cpu{container=\"prom-exporter\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 29,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 67
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory Usage",
+      "description": "**Memory used by each NATS server process.**\n\n**Normal:** steady.\n\n**Next:** 'JetStream Memory'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_varz_mem{container=\"prom-exporter\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 30,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 67
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Connections & Pending Data",
+      "description": "**Client connections per server, and bytes waiting to be sent to them.**\n\n**Normal:** pending close to 0; it grows when a client reads too slowly.\n\n**Next:** 'Slow Consumers'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_connz_num_connections{container=\"prom-exporter\"}",
+          "legendFormat": "connections {{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_connz_pending_bytes{container=\"prom-exporter\"}",
+          "legendFormat": "pending bytes {{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 31,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 75
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Cluster Routes",
+      "description": "**Route connections each server keeps to the other servers.** NATS opens several per pair of servers (route pooling), so the number is larger than the cluster size.\n\n**Normal:** the same steady number on every server. A drop on one server means it lost contact with the others.\n\n**Next:** 'Servers Up'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_routez_num_routes{container=\"prom-exporter\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 32,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 75
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "JetStream Storage vs Limit",
+      "description": "**Disk used by JetStream on each server, against its configured limit.**\n\n**Normal:** well below the limit. At the limit, writes to streams fail.\n\n**Next:** 'Streams Right Now', column Bytes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_varz_jetstream_stats_storage{container=\"prom-exporter\"}",
+          "legendFormat": "used {{pod}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_varz_jetstream_config_max_storage{container=\"prom-exporter\"}",
+          "legendFormat": "limit {{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 33,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 83
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Subscriptions",
+      "description": "**Active subscriptions per server.**\n\n**Normal:** steady; it changes when services scale.\n\n**Next:** 'Connections & Pending Data'.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "nats_subsz_num_subscriptions{container=\"prom-exporter\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 34,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 83
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
     }
   ],
   "refresh": "30s",
-  "schemaVersion": 27,
-  "style": "dark",
-  "tags": ["nats", "messaging", "jetstream"],
+  "schemaVersion": 39,
+  "tags": [
+    "git-sync",
+    "nats",
+    "messaging",
+    "jetstream"
+  ],
   "templating": {
     "list": [
       {
@@ -1392,46 +2369,33 @@
         }
       },
       {
-        "allValue": ".*",
-        "current": {},
-        "datasource": "${datasource}",
-        "definition": "label_values(nats_varz_connections, server_id)",
-        "hide": 0,
-        "includeAll": true,
-        "label": "Server",
-        "multi": false,
-        "name": "server",
-        "options": [],
-        "query": {
-          "query": "label_values(nats_varz_connections, server_id)",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 2,
-        "regex": "",
-        "skipUrlSync": false,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "allValue": ".*",
-        "current": {},
-        "datasource": "${datasource}",
-        "definition": "label_values(nats_stream_total_messages, stream_name)",
-        "hide": 0,
-        "includeAll": true,
-        "label": "Stream",
-        "multi": false,
         "name": "stream",
-        "options": [],
+        "label": "Stream",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
         "query": {
-          "query": "label_values(nats_stream_total_messages, stream_name)",
+          "query": "label_values(nats_stream_total_messages{container=\"prom-exporter\"}, stream_name)",
           "refId": "StandardVariableQuery"
         },
+        "definition": "label_values(nats_stream_total_messages{container=\"prom-exporter\"}, stream_name)",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
         "refresh": 2,
-        "regex": "",
-        "skipUrlSync": false,
         "sort": 1,
-        "type": "query"
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
       }
     ]
   },
@@ -1439,9 +2403,7 @@
     "from": "now-6h",
     "to": "now"
   },
-  "timepicker": {
-    "refresh_intervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"]
-  },
+  "timepicker": {},
   "timezone": "",
   "title": "NATS Server and JetStream Metrics Dashboard",
   "uid": "nats-metrics-dashboard",
